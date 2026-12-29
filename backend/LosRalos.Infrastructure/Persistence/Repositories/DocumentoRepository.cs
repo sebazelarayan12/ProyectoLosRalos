@@ -20,15 +20,8 @@ public class DocumentoRepository(AppDbContext db) : IDocumentoRepository
 
     public async Task UpdateAsync(Documento documento, CancellationToken ct)
     {
-        db.Documentos.Update(documento);
+        // Solo la fila del documento: Update() tambien reescribiria su TipoDocumento.
+        db.Entry(documento).State = EntityState.Modified;
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
     }
-
-    public async Task<List<Documento>> ListByProfesionalIdAsync(Guid profesionalId, CancellationToken ct)
-        => await db.Documentos
-            .Include(d => d.TipoDocumento)
-            .Where(d => d.ProfesionalId == profesionalId && d.EliminadoEn == null)
-            .AsNoTracking()
-            .ToListAsync(ct)
-            .ConfigureAwait(false);
 }

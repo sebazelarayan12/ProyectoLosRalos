@@ -24,7 +24,7 @@ public class DocumentoServiceTests
         Options.Create(new StorageSettings { MaxLoteFileSizeBytes = 30 * 1024 * 1024 });
 
     private DocumentoService CrearServicio() => new(
-        _documentoRepo, _tipoRepo, _profesionalRepo, _storage, _auditRepo, _pdfSplitter, _storageSettings,
+        _documentoRepo, _tipoRepo, _profesionalRepo, _storage, _auditRepo, _pdfSplitter, new UnidadDeTrabajoDirecta(), _storageSettings,
         NullLogger<DocumentoService>.Instance);
 
     private static readonly Guid UsuarioId = Guid.NewGuid();
@@ -343,5 +343,124 @@ public class DocumentoServiceTests
             profesionalId, PdfFalso(), "legajo.pdf", segmentos, UsuarioId, NombreUsuario, null, CancellationToken.None);
 
         await act.Should().ThrowAsync<AppValidationException>();
+    }
+
+    // --- Archivos y base de datos consistentes ante fallos ---
+
+    private static readonly ArchivoGuardado Primero = new("carpeta/1.pdf", "application/pdf", 1, "1.pdf");
+    private static readonly ArchivoGuardado Segundo = new("carpeta/2.pdf", "application/pdf", 1, "2.pdf");
+
+    private Guid PrepararLoteDeDosSegmentos()
+    {
+        var profesionalId = Guid.NewGuid();
+        _profesionalRepo.GetByIdAsync(profesionalId, Arg.Any<CancellationToken>()).Returns(ProfesionalActivo(profesionalId));
+        _pdfSplitter.ContarPaginas(Arg.Any<Stream>()).Returns(2);
+        _pdfSplitter.ExtraerRango(Arg.Any<Stream>(), Arg.Any<int>(), Arg.Any<int>()).Returns(_ => new MemoryStream([1]));
+        _tipoRepo.GetOrCreateAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(TipoTitulo());
+        _storage.GuardarAsync(profesionalId, Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Primero, Segundo);
+        return profesionalId;
+    }
+
+    private static List<SegmentoDocumentoRequest> DosSegmentos(string segundoTipo = "Titulo") =>
+    [
+        new() { PaginaInicio = 1, PaginaFin = 1, TipoDocumentoNombre = "Titulo" },
+        new() { PaginaInicio = 2, PaginaFin = 2, TipoDocumentoNombre = segundoTipo }
+    ];
+
+    private Task SubirLoteAsync(Guid profesionalId, List<SegmentoDocumentoRequest> segmentos) =>
+        CrearServicio().SubirLoteAsync(
+            profesionalId, PdfFalso(), "legajo.pdf", segmentos, UsuarioId, NombreUsuario, null, CancellationToken.None);
+
+    [Fact]
+    public async Task SubirAsync_FallaElAltaEnLaBase_BorraElArchivoGuardado()
+    {
+        var profesionalId = PrepararLoteDeDosSegmentos();
+        _documentoRepo.AddAsync(Arg.Any<Documento>(), Arg.Any<CancellationToken>())
+            .Returns(_ => throw new InvalidOperationException("db"));
+
+        var act = () => CrearServicio().SubirAsync(
+            profesionalId, new MemoryStream(), "1.pdf", "Titulo", UsuarioId, NombreUsuario, null, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _storage.Received(1).Eliminar(Primero.UrlArchivo);
+    }
+
+    [Fact]
+    public async Task SubirLoteAsync_SegundoSegmentoSinTipo_NoGuardaNada()
+    {
+        var profesionalId = PrepararLoteDeDosSegmentos();
+
+        var act = () => SubirLoteAsync(profesionalId, DosSegmentos(segundoTipo: " "));
+
+        await act.Should().ThrowAsync<AppValidationException>();
+        await _storage.DidNotReceiveWithAnyArgs().GuardarAsync(default, default!, default!, default);
+        await _documentoRepo.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task SubirLoteAsync_SegmentoNull_LanzaAppValidationException()
+    {
+        var profesionalId = PrepararLoteDeDosSegmentos();
+
+        var act = () => SubirLoteAsync(profesionalId, [null!]);
+
+        await act.Should().ThrowAsync<AppValidationException>();
+    }
+
+    [Fact]
+    public async Task SubirLoteAsync_FallaElSegundoArchivo_BorraElPrimeroYNoCreaDocumentos()
+    {
+        var profesionalId = PrepararLoteDeDosSegmentos();
+        _storage.GuardarAsync(profesionalId, Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Primero, _ => throw new AppValidationException("archivo", "muy grande"));
+
+        var act = () => SubirLoteAsync(profesionalId, DosSegmentos());
+
+        await act.Should().ThrowAsync<AppValidationException>();
+        _storage.Received(1).Eliminar(Primero.UrlArchivo);
+        await _documentoRepo.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task EliminarAsync_FallaLaBase_ConservaElArchivo()
+    {
+        var documento = new Documento { Id = Guid.NewGuid(), UrlArchivo = "carpeta/archivo.jpg" };
+        _documentoRepo.GetByIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        _documentoRepo.UpdateAsync(documento, Arg.Any<CancellationToken>())
+            .Returns(_ => throw new InvalidOperationException("db"));
+
+        var act = () => CrearServicio().EliminarAsync(documento.Id, UsuarioId, NombreUsuario, null, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _storage.DidNotReceiveWithAnyArgs().Eliminar(default!);
+    }
+
+    [Fact]
+    public async Task EliminarAsync_FallaElBorradoDelArchivo_NoFallaLaOperacion()
+    {
+        var documento = new Documento { Id = Guid.NewGuid(), UrlArchivo = "carpeta/archivo.jpg" };
+        _documentoRepo.GetByIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        _storage.When(s => s.Eliminar(documento.UrlArchivo)).Do(_ => throw new IOException("en uso"));
+
+        await CrearServicio().EliminarAsync(documento.Id, UsuarioId, NombreUsuario, null, CancellationToken.None);
+
+        documento.EliminadoEn.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ObtenerArchivoAsync_FallaLaAuditoria_CierraElArchivo()
+    {
+        var documento = new Documento { Id = Guid.NewGuid(), UrlArchivo = "carpeta/archivo.jpg" };
+        var stream = new MemoryStream([1]);
+        _documentoRepo.GetByIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        _storage.AbrirAsync(documento.UrlArchivo, Arg.Any<CancellationToken>()).Returns(stream);
+        _auditRepo.AddAsync(Arg.Any<AuditLog>(), Arg.Any<CancellationToken>())
+            .Returns(_ => throw new InvalidOperationException("db"));
+
+        var act = () => CrearServicio().ObtenerArchivoAsync(documento.Id, UsuarioId, NombreUsuario, null, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        stream.CanRead.Should().BeFalse();
     }
 }

@@ -40,16 +40,8 @@ public class UsuarioService(
 
         await repo.AddAsync(usuario, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = adminId,
-            NombreUsuario = adminNombre,
-            Accion = AccionAudit.CrearUsuario,
-            DetalleExtra = usuario.Id.ToString(),
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.CrearUsuario, adminId, adminNombre, ip, detalle: usuario.Id.ToString(), ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Usuario {UsuarioId} creado por {AdminId}", usuario.Id, adminId);
 
@@ -94,16 +86,8 @@ public class UsuarioService(
 
         if (rolCambio)
         {
-            await auditRepo.AddAsync(new AuditLog
-            {
-                Id = Guid.NewGuid(),
-                UsuarioId = adminId,
-                NombreUsuario = adminNombre,
-                Accion = AccionAudit.CambiarRol,
-                DetalleExtra = $"{usuario.Id}:{rolAnterior}->{usuario.Rol}",
-                Timestamp = DateTime.UtcNow,
-                IpOrigen = ip
-            }, ct).ConfigureAwait(false);
+            await auditRepo.RegistrarAsync(
+                AccionAudit.CambiarRol, adminId, adminNombre, ip, detalle: $"{usuario.Id}:{rolAnterior}->{usuario.Rol}", ct: ct).ConfigureAwait(false);
         }
 
         logger.LogInformation("Usuario {UsuarioId} editado por {AdminId}", id, adminId);
@@ -119,16 +103,8 @@ public class UsuarioService(
         usuario.Activo = true;
         await repo.UpdateAsync(usuario, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = adminId,
-            NombreUsuario = adminNombre,
-            Accion = AccionAudit.ActivarUsuario,
-            DetalleExtra = usuario.Id.ToString(),
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.ActivarUsuario, adminId, adminNombre, ip, detalle: usuario.Id.ToString(), ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Usuario {UsuarioId} activado por {AdminId}", id, adminId);
     }
@@ -148,16 +124,8 @@ public class UsuarioService(
         usuario.Activo = false;
         await repo.UpdateAsync(usuario, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = adminId,
-            NombreUsuario = adminNombre,
-            Accion = AccionAudit.DesactivarUsuario,
-            DetalleExtra = usuario.Id.ToString(),
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.DesactivarUsuario, adminId, adminNombre, ip, detalle: usuario.Id.ToString(), ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Usuario {UsuarioId} desactivado por {AdminId}", id, adminId);
     }
@@ -171,16 +139,8 @@ public class UsuarioService(
         usuario.PasswordHash = passwordHasher.Hash(request.NuevaPassword);
         await repo.UpdateAsync(usuario, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = adminId,
-            NombreUsuario = adminNombre,
-            Accion = AccionAudit.ResetearPassword,
-            DetalleExtra = usuario.Id.ToString(),
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.ResetearPassword, adminId, adminNombre, ip, detalle: usuario.Id.ToString(), ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Password reseteada para usuario {UsuarioId} por {AdminId}", id, adminId);
     }

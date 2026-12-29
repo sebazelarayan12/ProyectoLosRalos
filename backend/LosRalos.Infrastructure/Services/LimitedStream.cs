@@ -1,5 +1,8 @@
 namespace LosRalos.Infrastructure.Services;
 
+public sealed class ArchivoDemasiadoGrandeException(long maxBytes)
+    : IOException($"El archivo supera el tamanio maximo permitido de {maxBytes} bytes.");
+
 public sealed class LimitedStream(Stream inner, long maxBytes) : Stream
 {
     private long _totalRead;
@@ -19,7 +22,7 @@ public sealed class LimitedStream(Stream inner, long maxBytes) : Stream
         var read = inner.Read(buffer, offset, count);
         _totalRead += read;
         if (_totalRead > maxBytes)
-            throw new IOException($"El archivo supera el tamanio maximo permitido de {maxBytes} bytes.");
+            throw new ArchivoDemasiadoGrandeException(maxBytes);
         return read;
     }
 
@@ -28,7 +31,7 @@ public sealed class LimitedStream(Stream inner, long maxBytes) : Stream
         var read = await inner.ReadAsync(buffer.AsMemory(offset, count), cancellationToken).ConfigureAwait(false);
         _totalRead += read;
         if (_totalRead > maxBytes)
-            throw new IOException($"El archivo supera el tamanio maximo permitido de {maxBytes} bytes.");
+            throw new ArchivoDemasiadoGrandeException(maxBytes);
         return read;
     }
 
@@ -37,7 +40,7 @@ public sealed class LimitedStream(Stream inner, long maxBytes) : Stream
         var read = await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
         _totalRead += read;
         if (_totalRead > maxBytes)
-            throw new IOException($"El archivo supera el tamanio maximo permitido de {maxBytes} bytes.");
+            throw new ArchivoDemasiadoGrandeException(maxBytes);
         return read;
     }
 

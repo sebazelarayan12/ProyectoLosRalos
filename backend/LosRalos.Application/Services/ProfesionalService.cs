@@ -42,16 +42,8 @@ public class ProfesionalService(
         var profesional = await repo.GetByIdAsync(id, ct).ConfigureAwait(false)
             ?? throw new NotFoundException("Profesional no encontrado");
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.VerLegajo,
-            ProfesionalId = profesional.Id,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.VerLegajo, usuarioId, nombreUsuario, ip, profesional.Id, ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Legajo {ProfesionalId} visto por {UsuarioId}", id, usuarioId);
 
@@ -75,16 +67,8 @@ public class ProfesionalService(
 
         await repo.AddAsync(profesional, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.CrearProfesional,
-            ProfesionalId = profesional.Id,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.CrearProfesional, usuarioId, nombreUsuario, ip, profesional.Id, ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Profesional {ProfesionalId} creado por {UsuarioId}", profesional.Id, usuarioId);
 
@@ -120,17 +104,8 @@ public class ProfesionalService(
 
         await repo.UpdateAsync(profesional, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.EditarProfesional,
-            ProfesionalId = profesional.Id,
-            DetalleExtra = string.Join(",", camposModificados),
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.EditarProfesional, usuarioId, nombreUsuario, ip, profesional.Id, string.Join(",", camposModificados), ct).ConfigureAwait(false);
 
         logger.LogInformation("Profesional {ProfesionalId} editado por {UsuarioId}", id, usuarioId);
 
@@ -147,16 +122,8 @@ public class ProfesionalService(
 
         await repo.UpdateAsync(profesional, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.DesactivarProfesional,
-            ProfesionalId = profesional.Id,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.DesactivarProfesional, usuarioId, nombreUsuario, ip, profesional.Id, ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Profesional {ProfesionalId} desactivado por {UsuarioId}", id, usuarioId);
     }
@@ -171,16 +138,8 @@ public class ProfesionalService(
 
         await repo.UpdateAsync(profesional, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.ReactivarProfesional,
-            ProfesionalId = profesional.Id,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.ReactivarProfesional, usuarioId, nombreUsuario, ip, profesional.Id, ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Profesional {ProfesionalId} reactivado por {UsuarioId}", id, usuarioId);
     }
@@ -201,17 +160,8 @@ public class ProfesionalService(
         {
             await repo.DeleteAsync(profesional, token).ConfigureAwait(false);
 
-            await auditRepo.AddAsync(new AuditLog
-            {
-                Id = Guid.NewGuid(),
-                UsuarioId = usuarioId,
-                NombreUsuario = nombreUsuario,
-                Accion = AccionAudit.EliminarProfesionalDefinitivo,
-                ProfesionalId = profesional.Id,
-                DetalleExtra = $"{profesional.Apellido}, {profesional.Nombre}, DNI {profesional.Dni}",
-                Timestamp = DateTime.UtcNow,
-                IpOrigen = ip
-            }, token).ConfigureAwait(false);
+            await auditRepo.RegistrarAsync(
+                AccionAudit.EliminarProfesionalDefinitivo, usuarioId, nombreUsuario, ip, profesional.Id, $"{profesional.Apellido}, {profesional.Nombre}, DNI {profesional.Dni}", token).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
 
         logger.LogInformation("Profesional {ProfesionalId} eliminado definitivamente por {UsuarioId}", id, usuarioId);

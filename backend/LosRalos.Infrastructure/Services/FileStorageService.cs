@@ -16,6 +16,8 @@ public class FileStorageService(IOptions<StorageSettings> settings) : IFileStora
         new("application/pdf", ".pdf", [0x25, 0x50, 0x44, 0x46])
     ];
 
+    private const int TamanioBuffer = 81920;
+
     private string BasePath => settings.Value.BasePath;
 
     public async Task<ArchivoGuardado> GuardarAsync(Guid profesionalId, Stream contenido, string nombreOriginal, CancellationToken ct)
@@ -27,13 +29,13 @@ public class FileStorageService(IOptions<StorageSettings> settings) : IFileStora
         {
             await limited.CopyToAsync(buffer, ct).ConfigureAwait(false);
         }
-        catch (IOException)
+        catch (ArchivoDemasiadoGrandeException)
         {
-            throw new AppValidationException("archivo", "El archivo supera el tamanio maximo permitido de 10 MB.");
+            throw new AppValidationException("archivo",
+                $"El archivo supera el tamanio maximo permitido de {settings.Value.MaxFileSizeBytes / (1024 * 1024)} MB.");
         }
 
-        var bytes = buffer.ToArray();
-        var tipo = DetectarTipo(bytes)
+        var tipo = DetectarTipo(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))
             ?? throw new AppValidationException("archivo", "Tipo de archivo no permitido. Solo se aceptan JPG, PNG y PDF.");
 
         var carpetaProfesional = Path.Combine(BasePath, profesionalId.ToString());
@@ -42,18 +44,40 @@ public class FileStorageService(IOptions<StorageSettings> settings) : IFileStora
         var nombreArchivo = $"{Guid.NewGuid()}{tipo.Extension}";
         var pathFisico = Path.Combine(carpetaProfesional, nombreArchivo);
 
-        await File.WriteAllBytesAsync(pathFisico, bytes, ct).ConfigureAwait(false);
+        try
+        {
+            await using var destino = new FileStream(
+                pathFisico, FileMode.CreateNew, FileAccess.Write, FileShare.None, TamanioBuffer, FileOptions.Asynchronous);
+            buffer.Position = 0;
+            await buffer.CopyToAsync(destino, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Disco lleno o request cancelado: no dejar un archivo a medio escribir.
+            File.Delete(pathFisico);
+            throw;
+        }
 
         var urlArchivo = Path.Combine(profesionalId.ToString(), nombreArchivo).Replace('\\', '/');
 
-        return new ArchivoGuardado(urlArchivo, tipo.ContentType, bytes.LongLength, SanitizarNombre(nombreOriginal));
+        return new ArchivoGuardado(urlArchivo, tipo.ContentType, buffer.Length, SanitizarNombre(nombreOriginal));
     }
 
-    public async Task<Stream> AbrirAsync(string urlArchivo, CancellationToken ct)
+    /// <summary>Devuelve el archivo sin cargarlo en memoria. Quien lo recibe es responsable de cerrarlo.</summary>
+    public Task<Stream> AbrirAsync(string urlArchivo, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         var pathResuelto = ResolverPathSeguro(urlArchivo);
-        var bytes = await File.ReadAllBytesAsync(pathResuelto, ct).ConfigureAwait(false);
-        return new MemoryStream(bytes);
+        try
+        {
+            return Task.FromResult<Stream>(new FileStream(
+                pathResuelto, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, TamanioBuffer,
+                FileOptions.Asynchronous | FileOptions.SequentialScan));
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new NotFoundException("El archivo del documento no esta disponible");
+        }
     }
 
     public void Eliminar(string urlArchivo)
@@ -65,7 +89,8 @@ public class FileStorageService(IOptions<StorageSettings> settings) : IFileStora
 
     private string ResolverPathSeguro(string urlArchivo)
     {
-        var baseCompleto = Path.GetFullPath(BasePath);
+        // Con el separador final, "/app/uploads-otra" no pasa por estar dentro de "/app/uploads".
+        var baseCompleto = Path.TrimEndingDirectorySeparator(Path.GetFullPath(BasePath)) + Path.DirectorySeparatorChar;
         var pathResuelto = Path.GetFullPath(Path.Combine(BasePath, urlArchivo));
 
         if (!pathResuelto.StartsWith(baseCompleto, StringComparison.Ordinal))
@@ -74,10 +99,14 @@ public class FileStorageService(IOptions<StorageSettings> settings) : IFileStora
         return pathResuelto;
     }
 
-    private static TipoPermitido? DetectarTipo(byte[] bytes)
-        => TiposPermitidos.FirstOrDefault(t =>
-            bytes.Length >= t.MagicBytes.Length &&
-            bytes.AsSpan(0, t.MagicBytes.Length).SequenceEqual(t.MagicBytes));
+    private static TipoPermitido? DetectarTipo(ReadOnlySpan<byte> contenido)
+    {
+        foreach (var tipo in TiposPermitidos)
+            if (contenido.StartsWith(tipo.MagicBytes))
+                return tipo;
+
+        return null;
+    }
 
     private static string SanitizarNombre(string nombreOriginal)
     {

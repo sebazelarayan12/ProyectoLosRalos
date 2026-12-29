@@ -8,6 +8,7 @@ public class UnidadDeTrabajo(AppDbContext db) : IUnidadDeTrabajo
     {
         await using var transaccion = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await operacion(ct).ConfigureAwait(false);
-        await transaccion.CommitAsync(ct).ConfigureAwait(false);
+        // Sin token: cancelar a mitad del commit dejaria sin saber si los cambios quedaron guardados.
+        await transaccion.CommitAsync(CancellationToken.None).ConfigureAwait(false);
     }
 }

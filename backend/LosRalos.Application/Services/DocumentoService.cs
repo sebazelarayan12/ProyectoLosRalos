@@ -1,3 +1,4 @@
+using LosRalos.Application.Common;
 using LosRalos.Application.DTOs.Documentos;
 using LosRalos.Application.Entities;
 using LosRalos.Application.Entities.Enums;
@@ -16,6 +17,7 @@ public class DocumentoService(
     IFileStorageService storage,
     IAuditLogRepository auditRepo,
     IPdfSplitterService pdfSplitter,
+    IUnidadDeTrabajo unidadDeTrabajo,
     IOptions<StorageSettings> storageSettings,
     ILogger<DocumentoService> logger) : IDocumentoService
 {
@@ -26,11 +28,11 @@ public class DocumentoService(
         _ = await profesionalRepo.GetByIdAsync(profesionalId, ct).ConfigureAwait(false)
             ?? throw new NotFoundException("Profesional no encontrado");
 
-        var documento = await GuardarInternoAsync(
-            profesionalId, archivo, nombreOriginal, tipoDocumentoNombre, usuarioId, nombreUsuario, ip, ct)
-            .ConfigureAwait(false);
+        var documentos = await GuardarTodosAsync(
+            profesionalId, [new ArchivoPorGuardar(() => archivo, nombreOriginal, tipoDocumentoNombre)],
+            usuarioId, nombreUsuario, ip, ct).ConfigureAwait(false);
 
-        return documento.ToResponse();
+        return documentos[0].ToResponse();
     }
 
     public async Task<List<DocumentoResponse>> SubirLoteAsync(
@@ -42,6 +44,10 @@ public class DocumentoService(
 
         if (segmentos.Count == 0)
             throw new AppValidationException("segmentos", "Debe definir al menos un segmento");
+
+        // Llegan de un JSON del cliente: "[null]" es una lista valida para el deserializador.
+        if (segmentos.Any(s => s is null))
+            throw new AppValidationException("segmentos", "El formato de los segmentos es invalido");
 
         using var buffer = new MemoryStream();
         await archivo.CopyToAsync(buffer, ct).ConfigureAwait(false);
@@ -66,23 +72,16 @@ public class DocumentoService(
                 throw new AppValidationException("segmentos", "Los rangos de paginas no pueden superponerse");
         }
 
-        var resultado = new List<DocumentoResponse>();
         var nombreBase = Path.GetFileNameWithoutExtension(nombreOriginal);
+        var archivos = ordenados.Select(s => new ArchivoPorGuardar(
+            () => EjecutarPdf(() => pdfSplitter.ExtraerRango(buffer, s.PaginaInicio, s.PaginaFin)),
+            $"{nombreBase}_p{s.PaginaInicio}-{s.PaginaFin}.pdf",
+            s.TipoDocumentoNombre)).ToList();
 
-        foreach (var segmento in ordenados)
-        {
-            using var segmentoStream = EjecutarPdf(
-                () => pdfSplitter.ExtraerRango(buffer, segmento.PaginaInicio, segmento.PaginaFin));
-            var nombreSegmento = $"{nombreBase}_p{segmento.PaginaInicio}-{segmento.PaginaFin}.pdf";
+        var documentos = await GuardarTodosAsync(profesionalId, archivos, usuarioId, nombreUsuario, ip, ct)
+            .ConfigureAwait(false);
 
-            var documento = await GuardarInternoAsync(
-                profesionalId, segmentoStream, nombreSegmento, segmento.TipoDocumentoNombre,
-                usuarioId, nombreUsuario, ip, ct).ConfigureAwait(false);
-
-            resultado.Add(documento.ToResponse());
-        }
-
-        return resultado;
+        return documentos.Select(d => d.ToResponse()).ToList();
     }
 
     private static readonly byte[] MagicBytesPdf = [0x25, 0x50, 0x44, 0x46];
@@ -109,48 +108,85 @@ public class DocumentoService(
         }
     }
 
-    private async Task<Documento> GuardarInternoAsync(
-        Guid profesionalId, Stream archivo, string nombreOriginal, string tipoDocumentoNombre,
+    /// <param name="Abrir">Se invoca recien al guardar, para tener un solo segmento en memoria por vez.</param>
+    private sealed record ArchivoPorGuardar(Func<Stream> Abrir, string Nombre, string TipoDocumentoNombre);
+
+    /// <summary>
+    /// Guarda todos los archivos o ninguno: si algo falla se revierte la base y se borran los archivos ya escritos.
+    /// </summary>
+    private async Task<List<Documento>> GuardarTodosAsync(
+        Guid profesionalId, IReadOnlyList<ArchivoPorGuardar> archivos,
         Guid usuarioId, string nombreUsuario, string? ip, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(tipoDocumentoNombre))
+        if (archivos.Any(a => string.IsNullOrWhiteSpace(a.TipoDocumentoNombre)))
             throw new AppValidationException("tipoDocumentoNombre", "El tipo de documento es requerido");
 
-        var tipo = await tipoRepo.GetOrCreateAsync(tipoDocumentoNombre, ct).ConfigureAwait(false);
-        var guardado = await storage.GuardarAsync(profesionalId, archivo, nombreOriginal, ct).ConfigureAwait(false);
-
-        var documento = new Documento
+        var documentos = new List<Documento>(archivos.Count);
+        try
         {
-            Id = Guid.NewGuid(),
-            ProfesionalId = profesionalId,
-            TipoDocumentoId = tipo.Id,
-            TipoDocumento = tipo,
-            UrlArchivo = guardado.UrlArchivo,
-            NombreOriginal = guardado.NombreOriginalSanitizado,
-            ContentType = guardado.ContentType,
-            TamanioBytes = guardado.TamanioBytes,
-            FechaCarga = DateTime.UtcNow,
-            CargadoPorId = usuarioId
-        };
+            foreach (var archivo in archivos)
+            {
+                await using var contenido = archivo.Abrir();
+                var guardado = await storage.GuardarAsync(profesionalId, contenido, archivo.Nombre, ct).ConfigureAwait(false);
 
-        await documentoRepo.AddAsync(documento, ct).ConfigureAwait(false);
+                documentos.Add(new Documento
+                {
+                    Id = Guid.NewGuid(),
+                    ProfesionalId = profesionalId,
+                    UrlArchivo = guardado.UrlArchivo,
+                    NombreOriginal = guardado.NombreOriginalSanitizado,
+                    ContentType = guardado.ContentType,
+                    TamanioBytes = guardado.TamanioBytes,
+                    FechaCarga = DateTime.UtcNow,
+                    CargadoPorId = usuarioId
+                });
+            }
 
-        await auditRepo.AddAsync(new AuditLog
+            // Fuera de la transaccion: el get-or-create se recupera de un duplicado concurrente, y en Postgres
+            // ese error invalidaria la transaccion entera.
+            for (var i = 0; i < archivos.Count; i++)
+            {
+                var tipo = await tipoRepo.GetOrCreateAsync(archivos[i].TipoDocumentoNombre, ct).ConfigureAwait(false);
+                documentos[i].TipoDocumento = tipo;
+                documentos[i].TipoDocumentoId = tipo.Id;
+            }
+
+            await unidadDeTrabajo.EnTransaccionAsync(async token =>
+            {
+                foreach (var documento in documentos)
+                {
+                    await documentoRepo.AddAsync(documento, token).ConfigureAwait(false);
+                    await auditRepo.RegistrarAsync(
+                        AccionAudit.SubirDocumento, usuarioId, nombreUsuario, ip, profesionalId,
+                        $"{documento.TipoDocumento!.Nombre}, {documento.TamanioBytes} bytes", token).ConfigureAwait(false);
+                }
+            }, ct).ConfigureAwait(false);
+        }
+        catch
         {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.SubirDocumento,
-            ProfesionalId = profesionalId,
-            DetalleExtra = $"{tipo.Nombre}, {guardado.TamanioBytes} bytes",
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+            foreach (var documento in documentos)
+                EliminarArchivo(documento);
+            throw;
+        }
 
-        logger.LogInformation("Documento {DocumentoId} subido para profesional {ProfesionalId} por {UsuarioId}",
-            documento.Id, profesionalId, usuarioId);
+        foreach (var documento in documentos)
+            logger.LogInformation("Documento {DocumentoId} subido para profesional {ProfesionalId} por {UsuarioId}",
+                documento.Id, profesionalId, usuarioId);
 
-        return documento;
+        return documentos;
+    }
+
+    // Un archivo que no se pudo borrar es basura en disco, no un error para el usuario: se deja asentado en el log.
+    private void EliminarArchivo(Documento documento)
+    {
+        try
+        {
+            storage.Eliminar(documento.UrlArchivo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "No se pudo borrar el archivo del documento {DocumentoId}", documento.Id);
+        }
     }
 
     public async Task<ArchivoDescarga> ObtenerArchivoAsync(
@@ -161,17 +197,17 @@ public class DocumentoService(
 
         var stream = await storage.AbrirAsync(documento.UrlArchivo, ct).ConfigureAwait(false);
 
-        await auditRepo.AddAsync(new AuditLog
+        try
         {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.VerDocumento,
-            ProfesionalId = documento.ProfesionalId,
-            DetalleExtra = documento.TipoDocumento?.Nombre,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+            await auditRepo.RegistrarAsync(
+                AccionAudit.VerDocumento, usuarioId, nombreUsuario, ip, documento.ProfesionalId,
+                documento.TipoDocumento?.Nombre, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await stream.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
 
         logger.LogInformation("Documento {DocumentoId} visto por {UsuarioId}", documentoId, usuarioId);
 
@@ -184,21 +220,17 @@ public class DocumentoService(
             ?? throw new NotFoundException("Documento no encontrado");
 
         documento.EliminadoEn = DateTime.UtcNow;
-        storage.Eliminar(documento.UrlArchivo);
 
-        await documentoRepo.UpdateAsync(documento, ct).ConfigureAwait(false);
-
-        await auditRepo.AddAsync(new AuditLog
+        await unidadDeTrabajo.EnTransaccionAsync(async token =>
         {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.EliminarDocumento,
-            ProfesionalId = documento.ProfesionalId,
-            DetalleExtra = documento.TipoDocumento?.Nombre,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
+            await documentoRepo.UpdateAsync(documento, token).ConfigureAwait(false);
+            await auditRepo.RegistrarAsync(
+                AccionAudit.EliminarDocumento, usuarioId, nombreUsuario, ip, documento.ProfesionalId,
+                documento.TipoDocumento?.Nombre, token).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
+
+        // Recien con la baja confirmada: al reves, un fallo de la base dejaria un documento activo sin archivo.
+        EliminarArchivo(documento);
 
         logger.LogInformation("Documento {DocumentoId} eliminado por {UsuarioId}", documentoId, usuarioId);
     }

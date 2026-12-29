@@ -117,4 +117,16 @@ public class AuthServiceTests
         await _auditRepo.Received(1).AddAsync(
             Arg.Is<AuditLog>(a => a.Accion == AccionAudit.Logout && a.UsuarioId == userId));
     }
+
+    [Fact]
+    public async Task Login_EmailInexistente_VerificaIgualUnaPasswordParaNoRevelarlo()
+    {
+        _usuarioRepo.GetByEmailAsync(Arg.Any<string>()).Returns((Usuario?)null);
+
+        var act = () => CrearServicio().LoginAsync(
+            new LoginRequest { Email = "noexiste@hospital.com", Password = "Pass123" }, null);
+
+        await act.Should().ThrowAsync<UnauthorizedException>();
+        _passwordHasher.Received(1).VerifySinUsuario("Pass123");
+    }
 }

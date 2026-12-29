@@ -36,8 +36,9 @@ builder.Services.AddDbContext<AppDbContext>((sp, opts) =>
         .AddInterceptors(sp.GetRequiredService<TimestampInterceptor>()));
 
 // Auth
-var jwtSecret = builder.Configuration["Jwt:Secret"]
-    ?? throw new InvalidOperationException("Jwt:Secret no configurado.");
+var jwtSecret = builder.Configuration["Jwt:Secret"] ?? string.Empty;
+if (Encoding.UTF8.GetByteCount(jwtSecret) < 32)
+    throw new InvalidOperationException("Jwt:Secret no configurado o menor a 32 bytes (minimo de HS256).");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(opts =>
@@ -190,8 +191,7 @@ var migrationConnectionString = builder.Configuration.GetConnectionString("Migra
 if (!string.IsNullOrWhiteSpace(migrationConnectionString))
 {
     using var migrationContext = new AppDbContext(
-        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(migrationConnectionString).Options,
-        new TimestampInterceptor());
+        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(migrationConnectionString).Options);
     migrationContext.Database.Migrate();
 }
 else
@@ -240,9 +240,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseForwardedHeaders();
+
+// Datos personales: ninguna respuesta debe quedar en la cache del navegador ni de un proxy.
+app.Use((context, next) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(context);
+});
+
 app.UseCors("Frontend");
-app.UseRateLimiter();
 app.UseAuthentication();
+// Despues de autenticar: el limite global se cuenta por usuario y no por IP (el hospital sale por una sola).
+app.UseRateLimiter();
 app.UseMiddleware<ActiveUserMiddleware>();
 app.UseAuthorization();
 app.MapControllers();

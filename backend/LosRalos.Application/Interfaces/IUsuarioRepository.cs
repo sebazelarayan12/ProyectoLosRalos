@@ -1,4 +1,5 @@
 using LosRalos.Application.Entities;
+using LosRalos.Application.Entities.Enums;
 
 namespace LosRalos.Application.Interfaces;
 
@@ -6,7 +7,7 @@ public interface IUsuarioRepository
 {
     Task<Usuario?> GetByEmailAsync(string email, CancellationToken ct = default);
     Task<Usuario?> GetByIdAsync(Guid id, CancellationToken ct = default);
-    Task<bool> ExistsActiveAsync(Guid id, CancellationToken ct = default);
+    Task<RolUsuario?> GetRolSiActivoAsync(Guid id, CancellationToken ct = default);
     Task UpdateUltimoAccesoAsync(Guid id, DateTime timestamp, CancellationToken ct = default);
     Task<(List<Usuario> Items, string? NextCursor)> SearchAsync(string? cursor, int porPagina, CancellationToken ct);
     Task<bool> ExistsEmailAsync(string email, Guid? excludeId, CancellationToken ct);

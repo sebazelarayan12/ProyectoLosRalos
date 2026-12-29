@@ -141,4 +141,45 @@ public class FileStorageServiceTests : IDisposable
         if (Directory.Exists(_basePath))
             Directory.Delete(_basePath, recursive: true);
     }
+
+    [Fact]
+    public async Task AbrirAsync_ArchivoFaltante_LanzaNotFoundException()
+    {
+        var act = () => CrearServicio().AbrirAsync($"{Guid.NewGuid()}/no-existe.pdf", CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task AbrirAsync_CarpetaHermanaConElMismoPrefijo_LanzaAppValidationException()
+    {
+        var hermana = _basePath + "-otra";
+        Directory.CreateDirectory(hermana);
+        try
+        {
+            await File.WriteAllBytesAsync(Path.Combine(hermana, "a.pdf"), PdfBytes);
+            var act = () => CrearServicio().AbrirAsync($"../{Path.GetFileName(hermana)}/a.pdf", CancellationToken.None);
+
+            await act.Should().ThrowAsync<AppValidationException>();
+        }
+        finally
+        {
+            Directory.Delete(hermana, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task GuardarAsync_FallaLaLecturaDelOrigen_NoLoInformaComoArchivoMuyGrande()
+    {
+        var act = () => CrearServicio().GuardarAsync(
+            Guid.NewGuid(), new StreamQueFalla(), "foto.jpg", CancellationToken.None);
+
+        await act.Should().ThrowAsync<IOException>();
+    }
+
+    private sealed class StreamQueFalla : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            => throw new IOException("conexion cortada");
+    }
 }

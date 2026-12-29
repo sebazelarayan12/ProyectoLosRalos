@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using LosRalos.Application.DTOs.Usuarios;
 using LosRalos.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -9,12 +8,8 @@ namespace LosRalos.Api.Controllers;
 [ApiController]
 [Route("api/v1/usuarios")]
 [Authorize(Roles = "Admin")]
-public class UsuariosController(IUsuarioService service) : ControllerBase
+public class UsuariosController(IUsuarioService service) : ApiControllerBase
 {
-    private Guid AdminId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-    private string AdminNombre => User.FindFirstValue("nombre") ?? string.Empty;
-    private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
-
     [HttpGet]
     [ProducesResponseType(200)]
     public async Task<IActionResult> Search(
@@ -30,7 +25,7 @@ public class UsuariosController(IUsuarioService service) : ControllerBase
     [ProducesResponseType(409)]
     public async Task<IActionResult> Create([FromBody] UsuarioRequest request, CancellationToken ct)
     {
-        var result = await service.CreateAsync(request, AdminId, AdminNombre, Ip, ct).ConfigureAwait(false);
+        var result = await service.CreateAsync(request, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
         return Created($"/api/v1/usuarios/{result.Id}", result);
     }
 
@@ -42,7 +37,7 @@ public class UsuariosController(IUsuarioService service) : ControllerBase
     [ProducesResponseType(409)]
     public async Task<IActionResult> Update(Guid id, [FromBody] PatchUsuarioRequest request, CancellationToken ct)
     {
-        var result = await service.UpdateAsync(id, request, AdminId, AdminNombre, Ip, ct).ConfigureAwait(false);
+        var result = await service.UpdateAsync(id, request, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
         return Ok(result);
     }
 
@@ -51,7 +46,7 @@ public class UsuariosController(IUsuarioService service) : ControllerBase
     [ProducesResponseType(404)]
     public async Task<IActionResult> Activar(Guid id, CancellationToken ct)
     {
-        await service.ActivarAsync(id, AdminId, AdminNombre, Ip, ct).ConfigureAwait(false);
+        await service.ActivarAsync(id, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
         return NoContent();
     }
 
@@ -61,7 +56,7 @@ public class UsuariosController(IUsuarioService service) : ControllerBase
     [ProducesResponseType(404)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken ct)
     {
-        await service.DesactivarAsync(id, AdminId, AdminNombre, Ip, ct).ConfigureAwait(false);
+        await service.DesactivarAsync(id, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
         return NoContent();
     }
 
@@ -71,7 +66,7 @@ public class UsuariosController(IUsuarioService service) : ControllerBase
     [ProducesResponseType(404)]
     public async Task<IActionResult> ResetPassword(Guid id, [FromBody] ResetPasswordRequest request, CancellationToken ct)
     {
-        await service.ResetPasswordAsync(id, request, AdminId, AdminNombre, Ip, ct).ConfigureAwait(false);
+        await service.ResetPasswordAsync(id, request, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
         return NoContent();
     }
 }

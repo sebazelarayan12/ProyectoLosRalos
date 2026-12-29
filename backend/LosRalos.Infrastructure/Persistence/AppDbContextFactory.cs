@@ -15,6 +15,6 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             .UseNpgsql(connectionString)
             .Options;
 
-        return new AppDbContext(options, new Interceptors.TimestampInterceptor());
+        return new AppDbContext(options);
     }
 }

@@ -1,12 +1,9 @@
 using LosRalos.Application.Entities;
-using LosRalos.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 
 namespace LosRalos.Infrastructure.Persistence;
 
-public sealed class AppDbContext(
-    DbContextOptions<AppDbContext> options,
-    TimestampInterceptor timestampInterceptor) : DbContext(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -15,12 +12,6 @@ public sealed class AppDbContext(
     public DbSet<Documento> Documentos => Set<Documento>();
     public DbSet<Cargo> Cargos => Set<Cargo>();
     public DbSet<AreaOperativa> AreasOperativas => Set<AreaOperativa>();
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.AddInterceptors(timestampInterceptor);
-        base.OnConfiguring(optionsBuilder);
-    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using LosRalos.Application.Common;
 using LosRalos.Application.DTOs.Auth;
 using LosRalos.Application.Entities;
 using LosRalos.Application.Entities.Enums;
@@ -24,13 +25,12 @@ public class AuthService(
     {
         var usuario = await usuarioRepo.GetByEmailAsync(request.Email, ct).ConfigureAwait(false);
 
-        if (usuario is null || !passwordHasher.Verify(request.Password, usuario.PasswordHash))
-        {
-            await RegistrarLoginFallidoAsync(request.Email, ipOrigen, ct).ConfigureAwait(false);
-            throw new UnauthorizedException("Credenciales invalidas");
-        }
+        // Sin usuario se verifica igual contra un hash de descarte: responder antes revelaria que emails existen.
+        var passwordCorrecta = usuario is null
+            ? passwordHasher.VerifySinUsuario(request.Password)
+            : passwordHasher.Verify(request.Password, usuario.PasswordHash);
 
-        if (!usuario.Activo)
+        if (usuario is null || !passwordCorrecta || !usuario.Activo)
         {
             await RegistrarLoginFallidoAsync(request.Email, ipOrigen, ct).ConfigureAwait(false);
             throw new UnauthorizedException("Credenciales invalidas");
@@ -39,14 +39,8 @@ public class AuthService(
         var token = jwtService.GenerateToken(usuario);
         var expiraEn = DateTime.UtcNow.AddHours(jwtSettings.Value.ExpiresInHours);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            UsuarioId = usuario.Id,
-            NombreUsuario = usuario.Nombre,
-            Accion = AccionAudit.Login,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ipOrigen
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.Login, usuario.Id, usuario.Nombre, ipOrigen, ct: ct).ConfigureAwait(false);
 
         await usuarioRepo.UpdateUltimoAccesoAsync(usuario.Id, DateTime.UtcNow, ct).ConfigureAwait(false);
 
@@ -63,14 +57,8 @@ public class AuthService(
 
     public async Task LogoutAsync(Guid userId, string nombreUsuario, string? ipOrigen, CancellationToken ct = default)
     {
-        await auditRepo.AddAsync(new AuditLog
-        {
-            UsuarioId = userId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.Logout,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ipOrigen
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.Logout, userId, nombreUsuario, ipOrigen, ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Logout registrado para usuario {UsuarioId}", userId);
     }
@@ -79,15 +67,8 @@ public class AuthService(
     {
         var hmacHash = ComputarHmacSha256(emailIntentado, auditSettings.Value.HmacKey);
 
-        await auditRepo.AddAsync(new AuditLog
-        {
-            UsuarioId = null,
-            NombreUsuario = null,
-            Accion = AccionAudit.LoginFallido,
-            DetalleExtra = hmacHash,
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ipOrigen
-        }, ct).ConfigureAwait(false);
+        await auditRepo.RegistrarAsync(
+            AccionAudit.LoginFallido, null, null, ipOrigen, detalle: hmacHash, ct: ct).ConfigureAwait(false);
     }
 
     private static string ComputarHmacSha256(string data, string key)
