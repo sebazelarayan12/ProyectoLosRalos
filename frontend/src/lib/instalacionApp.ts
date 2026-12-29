@@ -3,7 +3,6 @@ type EventoInstalacion = Event & { prompt: () => Promise<unknown> }
 // El navegador avisa una sola vez y muy temprano, antes de que carguen las paginas diferidas:
 // por eso main.tsx importa este modulo y el aviso se guarda aca.
 let eventoPendiente: EventoInstalacion | null = null
-let recienInstalada = false
 const suscriptores = new Set<() => void>()
 
 function guardarEvento(evento: EventoInstalacion | null) {
@@ -13,13 +12,9 @@ function guardarEvento(evento: EventoInstalacion | null) {
 
 window.addEventListener('beforeinstallprompt', (evento) => {
   evento.preventDefault()
-  recienInstalada = false
   guardarEvento(evento as EventoInstalacion)
 })
-window.addEventListener('appinstalled', () => {
-  recienInstalada = true
-  guardarEvento(null)
-})
+window.addEventListener('appinstalled', () => guardarEvento(null))
 
 export function suscribirInstalacion(avisar: () => void) {
   suscriptores.add(avisar)
@@ -28,15 +23,16 @@ export function suscribirInstalacion(avisar: () => void) {
   }
 }
 
-export type ModoInstalacion = 'directa' | 'pasos-ios' | 'pasos-android'
+export type ModoInstalacion = 'directa' | 'pasos-ios' | 'pasos-android' | 'pasos-pc'
 
 /**
  * Como se puede instalar en este dispositivo, o null si no corresponde ofrecerlo.
- * Apple no deja instalar desde un boton, y en Android el aviso no siempre llega (Firefox, o si la
- * persona ya lo rechazo): en esos casos se muestran los pasos.
+ * Apple no deja instalar desde un boton, y en el resto el aviso no siempre llega (si la persona lo
+ * rechazo, o si borro el icono pero la app sigue instalada): en esos casos se muestran los pasos.
+ * Solo se oculta dentro de la app: desde el navegador no se puede saber si el icono todavia existe.
  */
 export function obtenerModoInstalacion(): ModoInstalacion | null {
-  if (recienInstalada || window.matchMedia('(display-mode: standalone)').matches) return null
+  if (window.matchMedia('(display-mode: standalone)').matches) return null
   if (eventoPendiente) return 'directa'
 
   const { userAgent, maxTouchPoints } = navigator
@@ -44,7 +40,8 @@ export function obtenerModoInstalacion(): ModoInstalacion | null {
   if (/iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && maxTouchPoints > 1)) {
     return 'pasos-ios'
   }
-  return userAgent.includes('Android') ? 'pasos-android' : null
+  if (userAgent.includes('Android')) return 'pasos-android'
+  return userAgent.includes('Chrome/') ? 'pasos-pc' : null
 }
 
 /** Abre el cartel de instalacion del sistema. El navegador permite usar cada aviso una sola vez. */
