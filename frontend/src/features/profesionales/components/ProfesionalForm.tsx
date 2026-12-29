@@ -5,13 +5,14 @@ import { Briefcase, MapPin, Phone, User } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { CampoTexto } from '@/components/CampoTexto'
 import { SelectField } from '@/components/SelectField'
 import { ComboboxCatalogo } from '@/components/ComboboxCatalogo'
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
 import { useCargos } from '../hooks/useCargos'
 import { useAreasOperativas } from '../hooks/useAreasOperativas'
+import { OPCIONES_PLANTA, OPCIONES_TIPO_EFECTOR, OPCIONES_TIPO_LEGAJO } from '../lib/opciones'
 import type { ProfesionalRequestPayload } from '../api/crearProfesional'
 
 type EstadoSeccion = { variant: 'secondary' | 'outline' | 'destructive'; label: string }
@@ -132,20 +133,9 @@ const opcionesNivel = [
   { value: 'Terciario', label: 'Terciario' },
   { value: 'Universitario', label: 'Universitario' },
 ]
-const opcionesPlanta = [
-  { value: 'Transitorio', label: 'Transitorio' },
-  { value: 'PermanenteInterino', label: 'Permanente interino' },
-  { value: 'PermanenteEfectivo', label: 'Permanente efectivo' },
-]
-const opcionesTipo = [
-  { value: 'Asistencial', label: 'Asistencial' },
-  { value: 'NoAsistencial', label: 'No asistencial' },
-  { value: 'CP', label: 'Cobertura de servicio (CP)' },
-]
-const opcionesTipoEfector = [
-  { value: 'Hospital', label: 'Hospital' },
-  { value: 'CAPS', label: 'CAPS' },
-]
+
+// Los select y combobox no pasan por register: hay que avisar a mano que el form cambio.
+const AL_ELEGIR = { shouldValidate: true, shouldDirty: true }
 
 function aNuloSiVacio(valor: string): string | null {
   return valor.trim() === '' ? null : valor
@@ -172,7 +162,7 @@ function estadoSeccion(
 type ProfesionalFormProps = {
   modo: 'crear' | 'editar'
   valoresIniciales?: ProfesionalFormValues
-  onSubmit: (payload: ProfesionalRequestPayload) => void
+  onSubmit: (payload: ProfesionalRequestPayload) => void | Promise<void>
 }
 
 export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: ProfesionalFormProps) {
@@ -194,7 +184,8 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
 
   const valores = watch()
 
-  const submit = (values: ProfesionalFormValues) => {
+  // Devolver la promesa mantiene isSubmitting en true hasta que responde la API.
+  const submit = (values: ProfesionalFormValues) =>
     onSubmit({
       apellido: values.apellido,
       nombre: values.nombre,
@@ -220,7 +211,6 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
       tipo: aNuloSiVacio(values.tipo) as ProfesionalRequestPayload['tipo'],
       fechaIngreso: aNuloSiVacio(values.fechaIngreso),
     })
-  }
 
   const valorPorDefecto = modo === 'crear' ? ['personales'] : ['personales', 'domicilio', 'contacto', 'laborales']
 
@@ -234,42 +224,29 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
         subtitulo="Identificacion del profesional"
         estado={estadoSeccion(camposRequeridosPorSeccion.personales, errors, valores)}
       >
-        <Field data-invalid={!!errors.apellido}>
-          <FieldLabel htmlFor="apellido">Apellido</FieldLabel>
-          <Input id="apellido" aria-invalid={!!errors.apellido} {...register('apellido')} />
-          {errors.apellido && <FieldError>{errors.apellido.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.nombre}>
-          <FieldLabel htmlFor="nombre">Nombre</FieldLabel>
-          <Input id="nombre" aria-invalid={!!errors.nombre} {...register('nombre')} />
-          {errors.nombre && <FieldError>{errors.nombre.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.dni}>
-          <FieldLabel htmlFor="dni">DNI</FieldLabel>
-          <Input id="dni" placeholder="12.345.678" aria-invalid={!!errors.dni} {...register('dni')} />
-          {errors.dni && <FieldError>{errors.dni.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.cuil}>
-          <FieldLabel htmlFor="cuil">CUIL</FieldLabel>
-          <Input id="cuil" placeholder="20-12345678-0" aria-invalid={!!errors.cuil} {...register('cuil')} />
-          {errors.cuil && <FieldError>{errors.cuil.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.fechaNacimiento}>
-          <FieldLabel htmlFor="fechaNacimiento">Fecha de nacimiento</FieldLabel>
-          <Input
-            id="fechaNacimiento"
-            type="date"
-            aria-invalid={!!errors.fechaNacimiento}
-            {...register('fechaNacimiento')}
-          />
-          {errors.fechaNacimiento && <FieldError>{errors.fechaNacimiento.message}</FieldError>}
-        </Field>
+        <CampoTexto id="apellido" label="Apellido" error={errors.apellido?.message} {...register('apellido')} />
+        <CampoTexto id="nombre" label="Nombre" error={errors.nombre?.message} {...register('nombre')} />
+        <CampoTexto id="dni" label="DNI" placeholder="12.345.678" error={errors.dni?.message} {...register('dni')} />
+        <CampoTexto
+          id="cuil"
+          label="CUIL"
+          placeholder="20-12345678-0"
+          error={errors.cuil?.message}
+          {...register('cuil')}
+        />
+        <CampoTexto
+          id="fechaNacimiento"
+          label="Fecha de nacimiento"
+          type="date"
+          error={errors.fechaNacimiento?.message}
+          {...register('fechaNacimiento')}
+        />
         <SelectField
           id="sexo"
           label="Sexo"
           placeholder="Elegir sexo"
           value={valores.sexo}
-          onValueChange={(v) => setValue('sexo', v as ProfesionalFormValues['sexo'], { shouldValidate: true })}
+          onValueChange={(v) => setValue('sexo', v as ProfesionalFormValues['sexo'], AL_ELEGIR)}
           options={opcionesSexo}
           error={errors.sexo?.message}
         />
@@ -279,7 +256,7 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
           placeholder="Elegir estado civil"
           value={valores.estadoCivil}
           onValueChange={(v) =>
-            setValue('estadoCivil', v as ProfesionalFormValues['estadoCivil'], { shouldValidate: true })
+            setValue('estadoCivil', v as ProfesionalFormValues['estadoCivil'], AL_ELEGIR)
           }
           options={opcionesEstadoCivil}
           error={errors.estadoCivil?.message}
@@ -293,29 +270,22 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
         subtitulo="Direccion de residencia"
         estado={estadoSeccion(camposRequeridosPorSeccion.domicilio, errors, valores)}
       >
-        <Field className="sm:col-span-2" data-invalid={!!errors.domicilio}>
-          <FieldLabel htmlFor="domicilio">Domicilio</FieldLabel>
-          <Input id="domicilio" aria-invalid={!!errors.domicilio} {...register('domicilio')} />
-          {errors.domicilio && <FieldError>{errors.domicilio.message}</FieldError>}
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="barrio">Barrio</FieldLabel>
-          <Input id="barrio" {...register('barrio')} />
-        </Field>
-        <Field data-invalid={!!errors.localidad}>
-          <FieldLabel htmlFor="localidad">Localidad</FieldLabel>
-          <Input id="localidad" aria-invalid={!!errors.localidad} {...register('localidad')} />
-          {errors.localidad && <FieldError>{errors.localidad.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.provincia}>
-          <FieldLabel htmlFor="provincia">Provincia</FieldLabel>
-          <Input id="provincia" aria-invalid={!!errors.provincia} {...register('provincia')} />
-          {errors.provincia && <FieldError>{errors.provincia.message}</FieldError>}
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="codigoPostal">Codigo postal</FieldLabel>
-          <Input id="codigoPostal" {...register('codigoPostal')} />
-        </Field>
+        <CampoTexto
+          id="domicilio"
+          label="Domicilio"
+          error={errors.domicilio?.message}
+          className="sm:col-span-2"
+          {...register('domicilio')}
+        />
+        <CampoTexto id="barrio" label="Barrio" error={errors.barrio?.message} {...register('barrio')} />
+        <CampoTexto id="localidad" label="Localidad" error={errors.localidad?.message} {...register('localidad')} />
+        <CampoTexto id="provincia" label="Provincia" error={errors.provincia?.message} {...register('provincia')} />
+        <CampoTexto
+          id="codigoPostal"
+          label="Codigo postal"
+          error={errors.codigoPostal?.message}
+          {...register('codigoPostal')}
+        />
       </SeccionForm>
 
       <SeccionForm
@@ -325,15 +295,8 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
         subtitulo="Telefono y correo"
         estado={estadoSeccion(camposRequeridosPorSeccion.contacto, errors, valores)}
       >
-        <Field>
-          <FieldLabel htmlFor="telefono">Telefono</FieldLabel>
-          <Input id="telefono" {...register('telefono')} />
-        </Field>
-        <Field data-invalid={!!errors.email}>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" type="email" aria-invalid={!!errors.email} {...register('email')} />
-          {errors.email && <FieldError>{errors.email.message}</FieldError>}
-        </Field>
+        <CampoTexto id="telefono" label="Telefono" error={errors.telefono?.message} {...register('telefono')} />
+        <CampoTexto id="email" label="Email" type="email" error={errors.email?.message} {...register('email')} />
       </SeccionForm>
 
       <SeccionForm
@@ -343,16 +306,13 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
         subtitulo="Cargo, planta y expediente"
         estado={estadoSeccion(camposRequeridosPorSeccion.laborales, errors, valores)}
       >
-        <Field>
-          <FieldLabel htmlFor="matricula">Matricula</FieldLabel>
-          <Input id="matricula" {...register('matricula')} />
-        </Field>
+        <CampoTexto id="matricula" label="Matricula" error={errors.matricula?.message} {...register('matricula')} />
         <Field data-invalid={!!errors.cargo}>
           <FieldLabel htmlFor="cargo">Cargo</FieldLabel>
           <ComboboxCatalogo
             id="cargo"
             value={valores.cargo}
-            onChange={(v) => setValue('cargo', v, { shouldValidate: true })}
+            onChange={(v) => setValue('cargo', v, AL_ELEGIR)}
             items={cargos}
             placeholder="Ej: Enfermera, Medico"
             emptyMessage="No hay cargos cargados"
@@ -364,7 +324,7 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
           <ComboboxCatalogo
             id="areaOperativa"
             value={valores.areaOperativa}
-            onChange={(v) => setValue('areaOperativa', v, { shouldValidate: true })}
+            onChange={(v) => setValue('areaOperativa', v, AL_ELEGIR)}
             items={areasOperativas}
             placeholder="Ej: Los Ralos, Las Cejas"
             emptyMessage="No hay areas operativas cargadas"
@@ -377,9 +337,9 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
           placeholder="Elegir tipo de efector"
           value={valores.tipoEfector}
           onValueChange={(v) =>
-            setValue('tipoEfector', v as ProfesionalFormValues['tipoEfector'], { shouldValidate: true })
+            setValue('tipoEfector', v as ProfesionalFormValues['tipoEfector'], AL_ELEGIR)
           }
-          options={opcionesTipoEfector}
+          options={OPCIONES_TIPO_EFECTOR}
           error={errors.tipoEfector?.message}
         />
         <SelectField
@@ -387,7 +347,7 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
           label="Nivel"
           placeholder="Elegir nivel"
           value={valores.nivel}
-          onValueChange={(v) => setValue('nivel', v as ProfesionalFormValues['nivel'], { shouldValidate: true })}
+          onValueChange={(v) => setValue('nivel', v as ProfesionalFormValues['nivel'], AL_ELEGIR)}
           options={opcionesNivel}
           error={errors.nivel?.message}
         />
@@ -396,25 +356,30 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
           label="Planta"
           placeholder="Elegir planta"
           value={valores.planta}
-          onValueChange={(v) => setValue('planta', v as ProfesionalFormValues['planta'], { shouldValidate: true })}
-          options={opcionesPlanta}
+          onValueChange={(v) => setValue('planta', v as ProfesionalFormValues['planta'], AL_ELEGIR)}
+          options={OPCIONES_PLANTA}
           error={errors.planta?.message}
         />
-        <Field>
-          <FieldLabel htmlFor="nroExpediente">N. de expediente</FieldLabel>
-          <Input id="nroExpediente" {...register('nroExpediente')} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="fechaIngreso">Fecha de ingreso</FieldLabel>
-          <Input id="fechaIngreso" type="date" {...register('fechaIngreso')} />
-        </Field>
+        <CampoTexto
+          id="nroExpediente"
+          label="N. de expediente"
+          error={errors.nroExpediente?.message}
+          {...register('nroExpediente')}
+        />
+        <CampoTexto
+          id="fechaIngreso"
+          label="Fecha de ingreso"
+          type="date"
+          error={errors.fechaIngreso?.message}
+          {...register('fechaIngreso')}
+        />
         <SelectField
           id="tipo"
           label="Tipo de legajo"
           placeholder="Elegir tipo de legajo"
           value={valores.tipo}
-          onValueChange={(v) => setValue('tipo', v as ProfesionalFormValues['tipo'], { shouldValidate: true })}
-          options={opcionesTipo}
+          onValueChange={(v) => setValue('tipo', v as ProfesionalFormValues['tipo'], AL_ELEGIR)}
+          options={OPCIONES_TIPO_LEGAJO}
           error={errors.tipo?.message}
         />
       </SeccionForm>
@@ -422,7 +387,7 @@ export function ProfesionalForm({ modo, valoresIniciales, onSubmit }: Profesiona
 
       <div className="sticky bottom-0 -mx-4 flex items-center justify-end gap-2 border-t bg-background/95 px-4 py-3.5 backdrop-blur sm:mx-0 sm:rounded-b-xl">
         <Button type="submit" disabled={isSubmitting}>
-          {modo === 'crear' ? 'Crear profesional' : 'Guardar cambios'}
+          {isSubmitting ? 'Guardando...' : modo === 'crear' ? 'Crear profesional' : 'Guardar cambios'}
         </Button>
       </div>
     </form>

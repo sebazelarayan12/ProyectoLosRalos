@@ -1,4 +1,5 @@
 import type { AxiosInstance } from 'axios'
+import type { PaginatedResponse } from '@/lib/apiTypes'
 
 export type TipoLegajo = 'Asistencial' | 'NoAsistencial' | 'CP'
 export type Planta = 'Transitorio' | 'PermanenteInterino' | 'PermanenteEfectivo'
@@ -27,13 +28,6 @@ export type ProfesionalResumen = {
   cargo: string
   nroExpediente: string | null
   tipo: TipoLegajo | null
-}
-
-export type PaginatedResponse<T> = {
-  items: T[]
-  porPagina: number
-  hasNextPage: boolean
-  cursor: string | null
 }
 
 export function buscarProfesionales(

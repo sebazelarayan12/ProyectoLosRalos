@@ -1,4 +1,5 @@
 import type { AxiosInstance } from 'axios'
+import type { PaginatedResponse } from '@/lib/apiTypes'
 
 export type RolUsuario = 'Admin' | 'Administrativo'
 
@@ -10,13 +11,6 @@ export type Usuario = {
   activo: boolean
   ultimoAcceso: string | null
   fechaCreacion: string
-}
-
-export type PaginatedResponse<T> = {
-  items: T[]
-  porPagina: number
-  hasNextPage: boolean
-  cursor: string | null
 }
 
 export type BuscarUsuariosParams = {

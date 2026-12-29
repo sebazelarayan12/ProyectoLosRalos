@@ -181,4 +181,19 @@ describe('ProfesionalForm', () => {
     expect(screen.getByLabelText(/^apellido$/i)).toHaveValue('Gomez')
     expect(screen.getByRole('button', { name: /guardar cambios/i })).toBeInTheDocument()
   })
+
+  test('mientras se guarda, el boton queda deshabilitado para no enviar dos veces', async () => {
+    let terminar: () => void = () => {}
+    const onSubmit = vi.fn(() => new Promise<void>((resolve) => { terminar = resolve }))
+    const user = userEvent.setup()
+    render(<ProfesionalForm modo="editar" valoresIniciales={valoresValidos} onSubmit={onSubmit} />, { wrapper })
+
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }))
+
+    expect(await screen.findByRole('button', { name: /guardando/i })).toBeDisabled()
+    expect(onSubmit).toHaveBeenCalledOnce()
+
+    terminar()
+    expect(await screen.findByRole('button', { name: /guardar cambios/i })).toBeEnabled()
+  })
 })

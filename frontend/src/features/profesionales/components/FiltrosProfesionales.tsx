@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/sheet'
 import { SelectField } from '@/components/SelectField'
 import { useAreasOperativas } from '../hooks/useAreasOperativas'
+import { OPCIONES_TIPO_EFECTOR, OPCIONES_TIPO_LEGAJO } from '../lib/opciones'
 import type { EstadoProfesionalFiltro, TipoEfector, TipoLegajo } from '../api/buscarProfesionales'
 
 export type Filtros = {
@@ -22,17 +23,6 @@ type FiltrosProfesionalesProps = {
   filtros: Filtros
   onFiltrosChange: (filtros: Filtros) => void
 }
-
-const OPCIONES_TIPO = [
-  { value: 'Asistencial', label: 'Asistencial' },
-  { value: 'NoAsistencial', label: 'No asistencial' },
-  { value: 'CP', label: 'Cobertura de servicio (CP)' },
-]
-
-const OPCIONES_TIPO_EFECTOR = [
-  { value: 'Hospital', label: 'Hospital' },
-  { value: 'CAPS', label: 'CAPS' },
-]
 
 const OPCIONES_ESTADO = [
   { value: 'Activos', label: 'Activos' },
@@ -71,7 +61,7 @@ export function FiltrosProfesionales({ filtros, onFiltrosChange }: FiltrosProfes
             placeholder="Todos"
             value={filtros.tipo}
             onValueChange={(tipo) => onFiltrosChange({ ...filtros, tipo: tipo as TipoLegajo })}
-            options={OPCIONES_TIPO}
+            options={OPCIONES_TIPO_LEGAJO}
           />
           <SelectField
             id="filtro-area-operativa"
@@ -99,12 +89,7 @@ export function FiltrosProfesionales({ filtros, onFiltrosChange }: FiltrosProfes
             onValueChange={(estado) => onFiltrosChange({ ...filtros, estado: estado as EstadoProfesionalFiltro })}
             options={OPCIONES_ESTADO}
           />
-          <Button
-            variant="ghost"
-            onClick={() =>
-              onFiltrosChange({ tipo: undefined, areaOperativaId: undefined, tipoEfector: undefined, estado: undefined })
-            }
-          >
+          <Button variant="ghost" onClick={() => onFiltrosChange({})}>
             Limpiar filtros
           </Button>
         </FieldGroup>

@@ -15,9 +15,10 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
+const cuatroMiniaturas = vi.hoisted(() => Array.from({ length: 4 }, () => 'data:image/jpeg;base64,FAKE'))
+
 vi.mock('../lib/pdfMiniaturas', () => ({
-  cargarPdf: vi.fn().mockResolvedValue({ numPages: 4 }),
-  renderizarMiniatura: vi.fn().mockResolvedValue('data:image/png;base64,FAKE'),
+  generarMiniaturas: vi.fn().mockResolvedValue(cuatroMiniaturas),
 }))
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -108,8 +109,8 @@ describe('SubirLegajoCombinadoModal', () => {
     )
   })
 
-  test('muestra error si la subida falla y refresca el legajo igual (puede haber documentos creados)', async () => {
-    vi.mocked(api.post).mockRejectedValue(new Error('fail'))
+  test('muestra el error del servidor si la subida falla, mantiene los segmentos y refresca el legajo por si llego a guardarse', async () => {
+    vi.mocked(api.post).mockRejectedValue({ response: { data: { message: 'El PDF esta protegido' } } })
     const onSubido = vi.fn()
     const user = userEvent.setup()
     const archivo = new File(['contenido'], 'legajo.pdf', { type: 'application/pdf' })
@@ -128,12 +129,9 @@ describe('SubirLegajoCombinadoModal', () => {
     await elegirTipo(user, 0, 'Titulo')
     await user.click(screen.getByRole('button', { name: /guardar/i }))
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'No se pudo completar la subida — algunos documentos pueden haberse creado, revisa el legajo antes de reintentar',
-      ),
-    )
-    await waitFor(() => expect(onSubido).toHaveBeenCalled())
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('El PDF esta protegido'))
+    expect(onSubido).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /guardar/i })).toBeEnabled()
   })
 
   test('rechaza una seleccion no contigua con un toast y no crea el segmento', async () => {
@@ -174,7 +172,7 @@ describe('SubirLegajoCombinadoModal', () => {
     await user.click(screen.getByRole('button', { name: /armar segmento/i }))
 
     expect(screen.getByText(/paginas 1-2/i)).toBeInTheDocument()
-    expect(screen.getByText(/pag\. 1 — asignada/i)).toBeInTheDocument()
+    expect(screen.getByText(/pag\. 1 \(asignada\)/i)).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: /pagina 1/i })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /quitar segmento paginas 1-2/i }))
@@ -185,11 +183,11 @@ describe('SubirLegajoCombinadoModal', () => {
   })
 
   test('muestra indicador de carga mientras se procesan las miniaturas del PDF', async () => {
-    const { cargarPdf } = await import('../lib/pdfMiniaturas')
-    let resolverCarga: (value: { numPages: number }) => void = () => {}
-    vi.mocked(cargarPdf).mockReturnValueOnce(
+    const { generarMiniaturas } = await import('../lib/pdfMiniaturas')
+    let resolverCarga: (value: string[]) => void = () => {}
+    vi.mocked(generarMiniaturas).mockReturnValueOnce(
       new Promise((resolve) => {
-        resolverCarga = resolve as (value: { numPages: number }) => void
+        resolverCarga = resolve as (value: string[]) => void
       }),
     )
     const user = userEvent.setup()
@@ -204,7 +202,7 @@ describe('SubirLegajoCombinadoModal', () => {
     expect(screen.getByText(/procesando pdf/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/seleccionar pdf combinado/i)).toBeDisabled()
 
-    resolverCarga({ numPages: 4 })
+    resolverCarga(cuatroMiniaturas)
     await screen.findAllByRole('img', { name: /pagina/i })
 
     expect(screen.queryByText(/procesando pdf/i)).not.toBeInTheDocument()
@@ -212,8 +210,8 @@ describe('SubirLegajoCombinadoModal', () => {
   })
 
   test('si el PDF no se puede leer, muestra error y limpia la seleccion', async () => {
-    const { cargarPdf } = await import('../lib/pdfMiniaturas')
-    vi.mocked(cargarPdf).mockRejectedValueOnce(new Error('pdf invalido'))
+    const { generarMiniaturas } = await import('../lib/pdfMiniaturas')
+    vi.mocked(generarMiniaturas).mockRejectedValueOnce(new Error('pdf invalido'))
     const user = userEvent.setup()
     const archivo = new File(['contenido'], 'legajo.pdf', { type: 'application/pdf' })
 
@@ -224,7 +222,7 @@ describe('SubirLegajoCombinadoModal', () => {
     await user.upload(screen.getByLabelText(/seleccionar pdf combinado/i), archivo)
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('No se pudo leer el PDF — verifica que el archivo no este danado'),
+      expect(toast.error).toHaveBeenCalledWith('No se pudo leer el PDF. Verifica que el archivo no este danado'),
     )
     expect(screen.queryByText(/procesando pdf/i)).not.toBeInTheDocument()
     expect(screen.queryAllByRole('img', { name: /pagina/i })).toHaveLength(0)

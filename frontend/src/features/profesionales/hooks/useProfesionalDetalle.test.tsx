@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useProfesionalDetalle } from './useProfesionalDetalle'
 import { api } from '@/lib/api'
@@ -31,5 +31,22 @@ describe('useProfesionalDetalle', () => {
 
     expect(result.current.data).toEqual(detalle)
     expect(api.get).toHaveBeenCalledWith('/profesionales/abc-1')
+  })
+
+  test('no vuelve a pedirlo al recuperar el foco: cada GET queda registrado en la auditoria', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { id: 'abc-1' } })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const { result } = renderHook(() => useProfesionalDetalle('abc-1'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    vi.setSystemTime(Date.now() + 1000 * 60 * 10)
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    expect(api.get).toHaveBeenCalledTimes(1)
+    focusManager.setFocused(undefined)
+    vi.useRealTimers()
   })
 })

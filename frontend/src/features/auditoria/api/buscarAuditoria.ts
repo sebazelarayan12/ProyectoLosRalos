@@ -1,4 +1,5 @@
 import type { AxiosInstance } from 'axios'
+import type { PaginatedResponse } from '@/lib/apiTypes'
 
 export type AuditLogEntry = {
   id: string
@@ -9,13 +10,6 @@ export type AuditLogEntry = {
   detalleExtra: string | null
   timestamp: string
   ipOrigen: string | null
-}
-
-export type PaginatedResponse<T> = {
-  items: T[]
-  porPagina: number
-  hasNextPage: boolean
-  cursor: string | null
 }
 
 export type BuscarAuditoriaParams = {

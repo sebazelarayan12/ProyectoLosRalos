@@ -1,23 +1,16 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
+import { EncabezadoTabla } from '@/components/EncabezadoTabla'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { formatearFechaHora } from '@/lib/fechas'
 import type { AuditLogEntry } from '../api/buscarAuditoria'
+
+const COLUMNAS = ['Fecha', 'Usuario', 'Accion', 'Detalle', 'IP']
 
 type TablaAuditoriaProps = {
   eventos: AuditLogEntry[]
   onVerProfesional: (id: string) => void
-}
-
-function formatearFecha(timestamp: string) {
-  return new Date(timestamp).toLocaleString()
 }
 
 export function TablaAuditoria({ eventos, onVerProfesional }: TablaAuditoriaProps) {
@@ -33,7 +26,7 @@ export function TablaAuditoria({ eventos, onVerProfesional }: TablaAuditoriaProp
               <Badge variant="secondary" className="font-normal">{evento.accion}</Badge>
             </div>
             <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-              <span>{formatearFecha(evento.timestamp)}</span>
+              <span>{formatearFechaHora(evento.timestamp)}</span>
               <span>IP: {evento.ipOrigen ?? '-'}</span>
               {evento.detalleExtra ? <span>{evento.detalleExtra}</span> : null}
             </div>
@@ -56,21 +49,12 @@ export function TablaAuditoria({ eventos, onVerProfesional }: TablaAuditoriaProp
   return (
     <div className="overflow-hidden rounded-xl border">
       <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead>Fecha</TableHead>
-            <TableHead>Usuario</TableHead>
-            <TableHead>Accion</TableHead>
-            <TableHead>Detalle</TableHead>
-            <TableHead>IP</TableHead>
-            <TableHead className="text-right" />
-          </TableRow>
-        </TableHeader>
+        <EncabezadoTabla columnas={COLUMNAS} />
         <TableBody>
           {eventos.map((evento) => (
             <TableRow key={evento.id}>
               <TableCell className="tabular-nums text-muted-foreground">
-                {formatearFecha(evento.timestamp)}
+                {formatearFechaHora(evento.timestamp)}
               </TableCell>
               <TableCell className="font-medium">{evento.nombreUsuario ?? '-'}</TableCell>
               <TableCell>

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -94,5 +94,68 @@ describe('SubirDocumentoDropzone', () => {
     await user.upload(screen.getByLabelText(/seleccionar archivo/i), archivo)
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('No se pudo subir el documento'))
+  })
+
+  test('muestra el mensaje del servidor cuando rechaza el archivo', async () => {
+    vi.mocked(api.post).mockRejectedValue({ response: { data: { message: 'Tipo de archivo no permitido' } } })
+    const user = userEvent.setup()
+    render(<SubirDocumentoDropzone profesionalId="prof-1" onSubido={vi.fn()} />, { wrapper })
+
+    await elegirTipo(user, 'DNI')
+    await user.upload(
+      screen.getByLabelText(/seleccionar archivo/i),
+      new File(['x'], 'foto.jpg', { type: 'image/jpeg' }),
+    )
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Tipo de archivo no permitido'))
+  })
+
+  test('rechaza un archivo de mas de 10 MB sin subirlo', async () => {
+    const user = userEvent.setup()
+    render(<SubirDocumentoDropzone profesionalId="prof-1" onSubido={vi.fn()} />, { wrapper })
+    const archivo = new File(['x'], 'grande.pdf', { type: 'application/pdf' })
+    Object.defineProperty(archivo, 'size', { value: 10 * 1024 * 1024 + 1 })
+
+    await elegirTipo(user, 'DNI')
+    await user.upload(screen.getByLabelText(/seleccionar archivo/i), archivo)
+
+    expect(toast.error).toHaveBeenCalledWith('El archivo supera el maximo de 10 MB')
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  test('mientras sube un archivo no acepta otro', async () => {
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    render(<SubirDocumentoDropzone profesionalId="prof-1" onSubido={vi.fn()} />, { wrapper })
+    await elegirTipo(user, 'DNI')
+    const archivo = new File(['x'], 'foto.jpg', { type: 'image/jpeg' })
+    await user.upload(screen.getByLabelText(/seleccionar archivo/i), archivo)
+
+    expect(await screen.findByRole('button', { name: /subiendo/i })).toBeDisabled()
+    fireEvent.drop(screen.getByTestId('zona-arrastre'), { dataTransfer: { files: [archivo] } })
+
+    expect(api.post).toHaveBeenCalledTimes(1)
+  })
+
+  test('sin tipo elegido, soltar un archivo no navega fuera de la pagina', () => {
+    render(<SubirDocumentoDropzone profesionalId="prof-1" onSubido={vi.fn()} />, { wrapper })
+
+    // fireEvent devuelve false cuando el handler llamo a preventDefault
+    expect(fireEvent.dragOver(screen.getByTestId('zona-arrastre'))).toBe(false)
+  })
+
+  test('al subir, refresca el catalogo de tipos porque el tipo pudo haberse creado', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { id: 'doc-1' } })
+    const user = userEvent.setup()
+    render(<SubirDocumentoDropzone profesionalId="prof-1" onSubido={vi.fn()} />, { wrapper })
+    await elegirTipo(user, 'DNI')
+    const pedidosAntes = vi.mocked(api.get).mock.calls.length
+
+    await user.upload(
+      screen.getByLabelText(/seleccionar archivo/i),
+      new File(['x'], 'foto.jpg', { type: 'image/jpeg' }),
+    )
+
+    await waitFor(() => expect(vi.mocked(api.get).mock.calls.length).toBeGreaterThan(pedidosAntes))
   })
 })

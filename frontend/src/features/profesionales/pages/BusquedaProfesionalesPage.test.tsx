@@ -80,7 +80,7 @@ describe('BusquedaProfesionalesPage', () => {
     renderPage()
 
     expect(
-      await screen.findByText(/no se encontraron profesionales con ese apellido/i),
+      await screen.findByText(/no se encontraron profesionales con esa busqueda/i),
     ).toBeInTheDocument()
   })
 
@@ -197,5 +197,22 @@ describe('BusquedaProfesionalesPage', () => {
     await screen.findByText('Perez, Ana')
 
     expect(screen.getByRole('button', { name: /anterior/i })).toBeDisabled()
+  })
+
+  test('si la API falla lo dice y permite reintentar, en vez de mostrar una lista vacia', async () => {
+    setUsuario('Administrativo')
+    vi.mocked(api.get).mockImplementation((url: string) =>
+      url.includes('areas-operativas') ? Promise.resolve({ data: [] }) : Promise.reject(new Error('sin red')),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/no se pudieron cargar los profesionales/i)).toBeInTheDocument()
+    expect(screen.queryByText(/comenza tu busqueda/i)).not.toBeInTheDocument()
+
+    mockApiGet(respuestaConResultados)
+    await user.click(screen.getByRole('button', { name: /reintentar/i }))
+
+    expect(await screen.findByText(/perez, ana/i)).toBeInTheDocument()
   })
 })

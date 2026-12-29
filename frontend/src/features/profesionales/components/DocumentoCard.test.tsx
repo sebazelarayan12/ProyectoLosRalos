@@ -30,4 +30,15 @@ describe('DocumentoCard', () => {
 
     expect(onVer).toHaveBeenCalledWith(documento)
   })
+
+  test('se puede abrir con el teclado', async () => {
+    const onVer = vi.fn()
+    const user = userEvent.setup()
+    render(<DocumentoCard documento={documento} onVer={onVer} />)
+
+    await user.tab()
+    await user.keyboard('{Enter}')
+
+    expect(onVer).toHaveBeenCalledWith(documento)
+  })
 })

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useArchivoDocumento } from './useArchivoDocumento'
 import { api } from '@/lib/api'
@@ -43,5 +43,22 @@ describe('useArchivoDocumento', () => {
     renderHook(() => useArchivoDocumento(undefined, true), { wrapper })
 
     expect(api.get).not.toHaveBeenCalled()
+  })
+
+  test('no vuelve a pedirlo al recuperar el foco: cada GET queda registrado en la auditoria', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: new Blob(['x']) })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const { result } = renderHook(() => useArchivoDocumento('doc-1', true), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    vi.setSystemTime(Date.now() + 1000 * 60 * 10)
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    expect(api.get).toHaveBeenCalledTimes(1)
+    focusManager.setFocused(undefined)
+    vi.useRealTimers()
   })
 })

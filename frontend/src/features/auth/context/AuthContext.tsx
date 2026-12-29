@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { api } from '@/lib/api'
 import { AUTH_TOKEN_KEY, AUTH_USUARIO_KEY } from '@/lib/authStorage'
+import { cerrarSesion } from '../api/cerrarSesion'
 
 export type Usuario = {
   nombre: string
@@ -15,7 +17,13 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+type AuthProviderProps = {
+  children: ReactNode
+  /** Se llama al cerrar sesion, para limpiar datos del usuario que viven fuera de este contexto. */
+  onSesionCerrada?: () => void
+}
+
+export function AuthProvider({ children, onSesionCerrada }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(AUTH_TOKEN_KEY))
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const raw = localStorage.getItem(AUTH_USUARIO_KEY)
@@ -36,11 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
+    // Mejor esfuerzo: solo deja el registro en la auditoria, no condiciona el cierre local.
+    if (token) cerrarSesion(api, token).catch(() => undefined)
     localStorage.removeItem(AUTH_TOKEN_KEY)
     localStorage.removeItem(AUTH_USUARIO_KEY)
     setToken(null)
     setUsuario(null)
-  }, [])
+    onSesionCerrada?.()
+  }, [token, onSesionCerrada])
 
   const value = useMemo(
     () => ({ token, usuario, login, logout }),

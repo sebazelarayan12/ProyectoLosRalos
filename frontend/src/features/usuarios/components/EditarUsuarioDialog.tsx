@@ -5,26 +5,22 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FieldGroup } from '@/components/ui/field'
+import { CampoTexto } from '@/components/CampoTexto'
 import { SelectField } from '@/components/SelectField'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
 import { editarUsuario } from '../api/editarUsuario'
+import { OPCIONES_ROL } from '../lib/opcionesRol'
 import type { Usuario } from '../api/buscarUsuarios'
 
 const editarUsuarioSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido'),
-  email: z.string().email('Email invalido'),
+  email: z.email('Email invalido'),
   rol: z.enum(['Admin', 'Administrativo'], { message: 'Rol requerido' }),
 })
 
 type EditarUsuarioValues = z.infer<typeof editarUsuarioSchema>
-
-const opcionesRol = [
-  { value: 'Admin', label: 'Admin' },
-  { value: 'Administrativo', label: 'Administrativo' },
-]
 
 type EditarUsuarioDialogProps = {
   usuario: Usuario | null
@@ -77,23 +73,15 @@ export function EditarUsuarioDialog({ usuario, open, onOpenChange }: EditarUsuar
         </DialogHeader>
         <form onSubmit={handleSubmit((values) => mutation.mutate(values))} noValidate>
           <FieldGroup>
-            <Field data-invalid={!!errors.nombre}>
-              <FieldLabel htmlFor="nombre">Nombre</FieldLabel>
-              <Input id="nombre" aria-invalid={!!errors.nombre} {...register('nombre')} />
-              {errors.nombre && <FieldError>{errors.nombre.message}</FieldError>}
-            </Field>
-            <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input id="email" type="email" aria-invalid={!!errors.email} {...register('email')} />
-              {errors.email && <FieldError>{errors.email.message}</FieldError>}
-            </Field>
+            <CampoTexto id="nombre" label="Nombre" error={errors.nombre?.message} {...register('nombre')} />
+            <CampoTexto id="email" label="Email" type="email" error={errors.email?.message} {...register('email')} />
             <SelectField
               id="rol"
               label="Rol"
               placeholder="Elegir rol"
               value={valores.rol}
-              onValueChange={(v) => setValue('rol', v as EditarUsuarioValues['rol'], { shouldValidate: true })}
-              options={opcionesRol}
+              onValueChange={(v) => setValue('rol', v as EditarUsuarioValues['rol'], { shouldValidate: true, shouldDirty: true })}
+              options={OPCIONES_ROL}
               error={errors.rol?.message}
             />
           </FieldGroup>

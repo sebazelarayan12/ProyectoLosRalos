@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FondoPunteado } from '@/components/FondoPunteado'
 
 type Props = { children: ReactNode }
 type State = { tieneError: boolean }
@@ -26,14 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 function PantallaError() {
   return (
-    <div
-      className="flex min-h-svh items-center justify-center p-4"
-      style={{
-        backgroundColor: 'oklch(0.972 0.008 240)',
-        backgroundImage: 'radial-gradient(oklch(0.45 0.09 240 / 0.05) 1px, transparent 1.4px)',
-        backgroundSize: '22px 22px',
-      }}
-    >
+    <FondoPunteado>
       <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-2xl border bg-card p-7 text-center shadow-sm">
         <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <TriangleAlert className="size-6" />
@@ -53,6 +47,6 @@ function PantallaError() {
           Si el problema persiste, contacta al area de sistemas
         </p>
       </div>
-    </div>
+    </FondoPunteado>
   )
 }

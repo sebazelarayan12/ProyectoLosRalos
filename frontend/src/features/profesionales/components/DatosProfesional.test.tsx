@@ -46,7 +46,7 @@ describe('DatosProfesional', () => {
     expect(screen.getByText('3811234567')).toBeInTheDocument()
     expect(screen.getByText('Tec Estadisticas')).toBeInTheDocument()
     expect(screen.getByText('Los Ralos')).toBeInTheDocument()
-    expect(screen.getByText('2015-03-01')).toBeInTheDocument()
+    expect(screen.getByText('01/03/2015')).toBeInTheDocument()
     expect(screen.getByText('11 años')).toBeInTheDocument()
   })
 

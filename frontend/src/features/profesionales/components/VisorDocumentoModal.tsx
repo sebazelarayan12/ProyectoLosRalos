@@ -1,22 +1,14 @@
-import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Download, FileText, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useObjectUrl } from '@/hooks/useObjectUrl'
 import { api } from '@/lib/api'
+import { extraerMensajeError } from '@/lib/extraerMensajeError'
+import { formatearFecha } from '@/lib/fechas'
 import { useArchivoDocumento } from '../hooks/useArchivoDocumento'
 import { eliminarDocumento } from '../api/eliminarDocumento'
 import type { DocumentoResumen } from '../api/obtenerProfesional'
@@ -29,6 +21,33 @@ type VisorDocumentoModalProps = {
   onEliminado?: () => void
 }
 
+function VistaPrevia({ documento, url }: { documento: DocumentoResumen; url: string }) {
+  const isMobile = useMediaQuery('(max-width: 768px)')
+
+  if (documento.contentType.startsWith('image/')) {
+    return (
+      <img
+        src={url}
+        alt={documento.tipoDocumento}
+        className="max-h-[70vh] w-full rounded-lg border bg-card object-contain"
+      />
+    )
+  }
+
+  if (isMobile) {
+    return (
+      <a href={url} download={documento.nombreOriginal} className="text-primary underline">
+        Abrir PDF
+      </a>
+    )
+  }
+
+  // Sin sandbox a proposito: el visor de PDF de Chromium no carga en un iframe con sandbox. El
+  // contenido es un blob propio de un archivo que la API ya valido. Ver frontend/CLAUDE.md.
+  // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox
+  return <iframe src={url} title="Documento" className="h-[70vh] w-full rounded-lg border bg-card" />
+}
+
 export function VisorDocumentoModal({
   documento,
   open,
@@ -36,12 +55,11 @@ export function VisorDocumentoModal({
   puedeEscribir = false,
   onEliminado,
 }: VisorDocumentoModalProps) {
-  const isMobile = useMediaQuery('(max-width: 768px)')
   const { data: blob, isLoading, isError } = useArchivoDocumento(documento?.id, open)
-  const [url, setUrl] = useState<string | null>(null)
+  const url = useObjectUrl(blob)
 
-  // Invalidacion de cache delegada al caller via onEliminado — este modal no conoce
-  // la query key ['profesional', id] del perfil, solo notifica que se elimino.
+  // Invalidacion de cache delegada al caller via onEliminado: este modal no conoce la query key
+  // ['profesional', id] del perfil, solo notifica que se elimino.
   const eliminarMutation = useMutation({
     mutationFn: (id: string) => eliminarDocumento(api, id),
     onSuccess: () => {
@@ -49,26 +67,12 @@ export function VisorDocumentoModal({
       onOpenChange(false)
       toast.success('Documento eliminado')
     },
-    onError: () => {
-      toast.error('No se pudo eliminar el documento')
+    onError: (error) => {
+      toast.error(extraerMensajeError(error, 'No se pudo eliminar el documento'))
     },
   })
 
-  // Efecto requerido (no "ajuste de estado"): URL.createObjectURL crea un recurso del
-  // browser que debe revocarse explicitamente en el cleanup cuando cambia el blob.
-  useEffect(() => {
-    if (!blob) {
-      setUrl(null)
-      return
-    }
-    const objectUrl = URL.createObjectURL(blob)
-    setUrl(objectUrl)
-    return () => URL.revokeObjectURL(objectUrl)
-  }, [blob])
-
   if (!documento) return null
-
-  const esImagen = documento.contentType.startsWith('image/')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -80,7 +84,7 @@ export function VisorDocumentoModal({
           <div className="flex min-w-0 flex-col gap-0.5">
             <DialogTitle className="text-[15.5px]">{documento.tipoDocumento}</DialogTitle>
             <p className="truncate text-xs text-muted-foreground">
-              {documento.nombreOriginal} - {new Date(documento.fechaCarga).toLocaleDateString('es-AR')}
+              {documento.nombreOriginal} - {formatearFecha(documento.fechaCarga)}
             </p>
           </div>
         </DialogHeader>
@@ -88,50 +92,23 @@ export function VisorDocumentoModal({
         <div className="bg-muted/40 p-4.5">
           {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Cargando documento...</p>}
           {isError && <p className="py-8 text-center text-sm text-destructive">No se pudo cargar el documento</p>}
-
-          {url && esImagen ? (
-            <img
-              src={url}
-              alt={documento.tipoDocumento}
-              className="max-h-[70vh] w-full rounded-lg border bg-card object-contain"
-            />
-          ) : null}
-
-          {url && !esImagen ? (
-            isMobile ? (
-              <a href={url} download={documento.nombreOriginal} className="text-primary underline">
-                Abrir PDF
-              </a>
-            ) : (
-              <iframe src={url} title="Documento" className="h-[70vh] w-full rounded-lg border bg-card" />
-            )
-          ) : null}
+          {url ? <VistaPrevia documento={documento} url={url} /> : null}
         </div>
 
         <DialogFooter className="mx-0 mb-0 border-t px-4.5 py-3.5 sm:justify-between">
           {puedeEscribir ? (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <ConfirmarAccionDialog
+              trigger={
                 <Button variant="destructive">
                   <Trash2 />
                   Eliminar
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Eliminar documento</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Esta accion no se puede deshacer. El archivo se eliminara del legajo.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => eliminarMutation.mutate(documento.id)}>
-                    Confirmar
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              titulo="Eliminar documento"
+              descripcion="Esta accion no se puede deshacer. El archivo se eliminara del legajo."
+              pendiente={eliminarMutation.isPending}
+              onConfirmar={(cerrar) => eliminarMutation.mutate(documento.id, { onSuccess: cerrar })}
+            />
           ) : (
             <span />
           )}

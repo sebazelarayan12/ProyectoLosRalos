@@ -21,7 +21,11 @@ export function createApiClient({ getToken, onUnauthorized }: CreateApiClientOpt
   client.interceptors.response.use(
     (response) => response,
     (error) => {
-      if (error.response?.status === 401) {
+      // Un 401 tardio de una sesion anterior no debe cerrar la que se abrio despues.
+      const token = getToken()
+      const enviado = error.config?.headers?.Authorization
+      const esDeEstaSesion = !token || enviado === `Bearer ${token}`
+      if (error.response?.status === 401 && esDeEstaSesion) {
         onUnauthorized()
       }
       return Promise.reject(error)

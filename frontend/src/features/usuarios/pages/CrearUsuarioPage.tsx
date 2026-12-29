@@ -1,5 +1,6 @@
 import { useNavigate, Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
@@ -8,10 +9,12 @@ import { crearUsuario, type CrearUsuarioPayload } from '../api/crearUsuario'
 
 export function CrearUsuarioPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const handleSubmit = async (payload: CrearUsuarioPayload) => {
     try {
       await crearUsuario(api, payload)
+      queryClient.invalidateQueries({ queryKey: ['usuarios'] })
       toast.success('Usuario creado correctamente')
       navigate('/usuarios')
     } catch (error) {

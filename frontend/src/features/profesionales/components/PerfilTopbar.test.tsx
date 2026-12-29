@@ -167,4 +167,21 @@ describe('PerfilTopbar', () => {
       'No se puede eliminar: el profesional tiene documentos cargados. Elimine los documentos primero.',
     )
   })
+
+  test('un profesional inactivo no se muestra con el color de activo', () => {
+    renderTopbar({ activo: false })
+
+    expect(screen.getByText('Inactivo')).not.toHaveClass('text-success')
+  })
+
+  test('mientras se confirma una accion, Confirmar queda deshabilitado', async () => {
+    vi.mocked(api.delete).mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    renderTopbar({ puedeEscribir: true, activo: true })
+
+    await user.click(screen.getByRole('button', { name: /^desactivar$/i }))
+    await user.click(await screen.findByRole('button', { name: /confirmar/i }))
+
+    expect(screen.getByRole('button', { name: /confirmar/i })).toBeDisabled()
+  })
 })

@@ -2,15 +2,16 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FieldGroup } from '@/components/ui/field'
+import { CampoTexto } from '@/components/CampoTexto'
 import { SelectField } from '@/components/SelectField'
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
+import { OPCIONES_ROL } from '../lib/opcionesRol'
 import type { CrearUsuarioPayload } from '../api/crearUsuario'
 
 const usuarioSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido'),
-  email: z.string().email('Email invalido'),
+  email: z.email('Email invalido'),
   password: z.string().regex(/^(?=.*\d).{8,}$/, 'Minimo 8 caracteres y al menos 1 numero'),
   rol: z.enum(['Admin', 'Administrativo'], { message: 'Rol requerido' }),
 })
@@ -24,13 +25,8 @@ const valoresPorDefecto: UsuarioFormValues = {
   rol: '' as never,
 }
 
-const opcionesRol = [
-  { value: 'Admin', label: 'Admin' },
-  { value: 'Administrativo', label: 'Administrativo' },
-]
-
 type UsuarioFormProps = {
-  onSubmit: (payload: CrearUsuarioPayload) => void
+  onSubmit: (payload: CrearUsuarioPayload) => void | Promise<void>
 }
 
 export function UsuarioForm({ onSubmit }: UsuarioFormProps) {
@@ -52,34 +48,27 @@ export function UsuarioForm({ onSubmit }: UsuarioFormProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
       <FieldGroup className="rounded-xl border bg-card p-4">
-        <Field data-invalid={!!errors.nombre}>
-          <FieldLabel htmlFor="nombre">Nombre</FieldLabel>
-          <Input id="nombre" aria-invalid={!!errors.nombre} {...register('nombre')} />
-          {errors.nombre && <FieldError>{errors.nombre.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.email}>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" type="email" aria-invalid={!!errors.email} {...register('email')} />
-          {errors.email && <FieldError>{errors.email.message}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="password">Password temporal</FieldLabel>
-          <Input id="password" aria-invalid={!!errors.password} {...register('password')} />
-          {errors.password && <FieldError>{errors.password.message}</FieldError>}
-        </Field>
+        <CampoTexto id="nombre" label="Nombre" error={errors.nombre?.message} {...register('nombre')} />
+        <CampoTexto id="email" label="Email" type="email" error={errors.email?.message} {...register('email')} />
+        <CampoTexto
+          id="password"
+          label="Password temporal" autoComplete="off"
+          error={errors.password?.message}
+          {...register('password')}
+        />
         <SelectField
           id="rol"
           label="Rol"
           placeholder="Elegir rol"
           value={valores.rol}
-          onValueChange={(v) => setValue('rol', v as UsuarioFormValues['rol'], { shouldValidate: true })}
-          options={opcionesRol}
+          onValueChange={(v) => setValue('rol', v as UsuarioFormValues['rol'], { shouldValidate: true, shouldDirty: true })}
+          options={OPCIONES_ROL}
           error={errors.rol?.message}
         />
       </FieldGroup>
 
       <Button type="submit" disabled={isSubmitting}>
-        Crear usuario
+        {isSubmitting ? 'Creando...' : 'Crear usuario'}
       </Button>
     </form>
   )

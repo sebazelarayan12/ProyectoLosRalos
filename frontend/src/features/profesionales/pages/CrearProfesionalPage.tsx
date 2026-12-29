@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
@@ -8,10 +9,15 @@ import { crearProfesional, type ProfesionalRequestPayload } from '../api/crearPr
 
 export function CrearProfesionalPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const handleSubmit = async (payload: ProfesionalRequestPayload) => {
     try {
       const detalle = await crearProfesional(api, payload)
+      queryClient.invalidateQueries({ queryKey: ['profesionales'] })
+      // El cargo y el area pudieron haberse creado con este profesional.
+      queryClient.invalidateQueries({ queryKey: ['cargos'] })
+      queryClient.invalidateQueries({ queryKey: ['areas-operativas'] })
       toast.success('Profesional creado correctamente')
       navigate(`/profesionales/${detalle.id}`)
     } catch (error) {

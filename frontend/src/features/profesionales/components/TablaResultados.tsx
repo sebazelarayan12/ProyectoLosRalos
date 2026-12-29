@@ -1,16 +1,12 @@
-import { Badge } from '@/components/ui/badge'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
+import { EncabezadoTabla } from '@/components/EncabezadoTabla'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { colorTipoLegajo } from '@/lib/tipoLegajoColor'
 import type { ProfesionalResumen } from '../api/buscarProfesionales'
+import { TipoLegajoBadge } from './TipoLegajoBadge'
+
+const COLUMNAS = ['Apellido y Nombre', 'DNI', 'CUIL', 'Cargo', 'N. Expediente', 'Tipo']
 
 type TablaResultadosProps = {
   profesionales: ProfesionalResumen[]
@@ -18,13 +14,15 @@ type TablaResultadosProps = {
 }
 
 function TipoBadge({ tipo }: { tipo: ProfesionalResumen['tipo'] }) {
-  if (!tipo) return <span className="text-sm text-muted-foreground">-</span>
+  return tipo ? <TipoLegajoBadge tipo={tipo} /> : <span className="text-sm text-muted-foreground">-</span>
+}
 
+function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
-    <Badge variant="secondary" className="gap-1.5 font-normal">
-      <span className={`size-1.5 rounded-full ${colorTipoLegajo(tipo)}`} />
-      {tipo}
-    </Badge>
+    <div className="flex items-baseline gap-2.5">
+      <span className="w-[86px] shrink-0 text-xs text-muted-foreground">{etiqueta}</span>
+      <span className="tabular-nums">{children}</span>
+    </div>
   )
 }
 
@@ -43,22 +41,10 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
               <TipoBadge tipo={profesional.tipo} />
             </div>
             <div className="flex flex-col gap-1.5 text-sm">
-              <div className="flex items-baseline gap-2.5">
-                <span className="w-[86px] shrink-0 text-xs text-muted-foreground">DNI</span>
-                <span className="tabular-nums">{profesional.dni}</span>
-              </div>
-              <div className="flex items-baseline gap-2.5">
-                <span className="w-[86px] shrink-0 text-xs text-muted-foreground">CUIL</span>
-                <span className="tabular-nums">{profesional.cuil ?? '-'}</span>
-              </div>
-              <div className="flex items-baseline gap-2.5">
-                <span className="w-[86px] shrink-0 text-xs text-muted-foreground">Cargo</span>
-                <span>{profesional.cargo}</span>
-              </div>
-              <div className="flex items-baseline gap-2.5">
-                <span className="w-[86px] shrink-0 text-xs text-muted-foreground">Expediente</span>
-                <span className="tabular-nums">{profesional.nroExpediente ?? '-'}</span>
-              </div>
+              <Dato etiqueta="DNI">{profesional.dni}</Dato>
+              <Dato etiqueta="CUIL">{profesional.cuil ?? '-'}</Dato>
+              <Dato etiqueta="Cargo">{profesional.cargo}</Dato>
+              <Dato etiqueta="Expediente">{profesional.nroExpediente ?? '-'}</Dato>
             </div>
             <Button variant="outline" size="sm" className="w-full" onClick={() => onVerLegajo(profesional.id)}>
               Ver legajo
@@ -72,17 +58,7 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
   return (
     <div className="overflow-hidden rounded-xl border">
       <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead>Apellido y Nombre</TableHead>
-            <TableHead>DNI</TableHead>
-            <TableHead>CUIL</TableHead>
-            <TableHead>Cargo</TableHead>
-            <TableHead>N. Expediente</TableHead>
-            <TableHead>Tipo</TableHead>
-            <TableHead className="text-right" />
-          </TableRow>
-        </TableHeader>
+        <EncabezadoTabla columnas={COLUMNAS} />
         <TableBody>
           {profesionales.map((profesional) => (
             <TableRow key={profesional.id}>
@@ -93,7 +69,7 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
               <TableCell className="tabular-nums text-muted-foreground">{profesional.cuil ?? '-'}</TableCell>
               <TableCell className="text-muted-foreground">{profesional.cargo}</TableCell>
               <TableCell className="tabular-nums">
-                {profesional.nroExpediente ? profesional.nroExpediente : '-'}
+                {profesional.nroExpediente ?? '-'}
               </TableCell>
               <TableCell>
                 <TipoBadge tipo={profesional.tipo} />

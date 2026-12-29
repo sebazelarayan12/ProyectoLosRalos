@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { FileStack } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
+import { extraerStatusError } from '@/lib/extraerMensajeError'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { useProfesionalDetalle } from '../hooks/useProfesionalDetalle'
 import { PerfilTopbar } from '../components/PerfilTopbar'
@@ -11,15 +12,18 @@ import { DatosProfesional } from '../components/DatosProfesional'
 import { GridDocumentos } from '../components/GridDocumentos'
 import { VisorDocumentoModal } from '../components/VisorDocumentoModal'
 import { SubirDocumentoDropzone } from '../components/SubirDocumentoDropzone'
-import { SubirLegajoCombinadoModal } from '../components/SubirLegajoCombinadoModal'
 import type { DocumentoResumen } from '../api/obtenerProfesional'
+
+const SubirLegajoCombinadoModal = lazy(() =>
+  import('../components/SubirLegajoCombinadoModal').then((m) => ({ default: m.SubirLegajoCombinadoModal })),
+)
 
 export function PerfilProfesionalPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { usuario } = useAuth()
-  const { data: profesional, isLoading, isError, error } = useProfesionalDetalle(id!)
+  const { data: profesional, isLoading, error } = useProfesionalDetalle(id!)
   const [documentoVisor, setDocumentoVisor] = useState<DocumentoResumen | null>(null)
   const [modalLegajoAbierto, setModalLegajoAbierto] = useState(false)
   const puedeEscribir = usuario?.rol === 'Admin' || usuario?.rol === 'Administrativo'
@@ -33,12 +37,11 @@ export function PerfilProfesionalPage() {
     )
   }
 
-  const errorConRespuesta = error as { response?: { status?: number } } | null
-  if (isError && errorConRespuesta?.response?.status === 404) {
+  if (extraerStatusError(error) === 404) {
     return <p className="p-4">Profesional no encontrado</p>
   }
 
-  if (isError || !profesional) {
+  if (!profesional) {
     return <p className="p-4">No se pudo cargar el profesional</p>
   }
 
@@ -81,12 +84,16 @@ export function PerfilProfesionalPage() {
         onEliminado={invalidarProfesional}
       />
 
-      <SubirLegajoCombinadoModal
-        profesionalId={id!}
-        open={modalLegajoAbierto}
-        onOpenChange={setModalLegajoAbierto}
-        onSubido={invalidarProfesional}
-      />
+      {modalLegajoAbierto ? (
+        <Suspense fallback={null}>
+          <SubirLegajoCombinadoModal
+            profesionalId={id!}
+            open
+            onOpenChange={setModalLegajoAbierto}
+            onSubido={invalidarProfesional}
+          />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

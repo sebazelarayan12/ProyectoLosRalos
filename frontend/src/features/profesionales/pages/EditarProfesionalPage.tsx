@@ -63,6 +63,8 @@ export function EditarProfesionalPage() {
       await editarProfesional(api, id!, payload)
       queryClient.invalidateQueries({ queryKey: ['profesional', id] })
       queryClient.invalidateQueries({ queryKey: ['profesionales'] })
+      queryClient.invalidateQueries({ queryKey: ['cargos'] })
+      queryClient.invalidateQueries({ queryKey: ['areas-operativas'] })
       toast.success('Cambios guardados correctamente')
       navigate(`/profesionales/${id}`)
     } catch (error) {

@@ -5,8 +5,8 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { FieldGroup } from '@/components/ui/field'
+import { CampoTexto } from '@/components/CampoTexto'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
 import { resetearPassword } from '../api/resetearPassword'
@@ -67,16 +67,13 @@ export function ResetPasswordDialog({ usuario, open, onOpenChange }: ResetPasswo
               Se va a asignar una <strong className="font-semibold">nueva contraseña temporal</strong> a{' '}
               {usuario.nombre}. Debera cambiarla en su proximo inicio de sesion.
             </p>
-            <Field data-invalid={!!errors.nuevaPassword}>
-              <FieldLabel htmlFor="nuevaPassword">Nueva password temporal</FieldLabel>
-              <Input
-                id="nuevaPassword"
-                type="text"
-                aria-invalid={!!errors.nuevaPassword}
-                {...register('nuevaPassword')}
-              />
-              {errors.nuevaPassword && <FieldError>{errors.nuevaPassword.message}</FieldError>}
-            </Field>
+            <CampoTexto
+              id="nuevaPassword"
+              label="Nueva password temporal"
+              type="text"
+              error={errors.nuevaPassword?.message}
+              {...register('nuevaPassword')}
+            />
           </FieldGroup>
 
           <DialogFooter className="mt-4">

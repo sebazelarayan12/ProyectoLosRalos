@@ -1,4 +1,6 @@
 import { Briefcase, Phone, User } from 'lucide-react'
+import { formatearFechaSinHora } from '@/lib/fechas'
+import { etiquetaDe, OPCIONES_PLANTA } from '../lib/opciones'
 import type { ProfesionalDetalle } from '../api/obtenerProfesional'
 
 type DatosProfesionalProps = {
@@ -43,7 +45,7 @@ export function DatosProfesional({ profesional }: DatosProfesionalProps) {
         <Campo label="DNI" valor={profesional.dni} mono />
         <Campo label="CUIL" valor={profesional.cuil} mono />
         <Campo label="Matricula" valor={profesional.matricula} mono />
-        <Campo label="Fecha de nacimiento" valor={profesional.fechaNacimiento} />
+        <Campo label="Fecha de nacimiento" valor={formatearFechaSinHora(profesional.fechaNacimiento)} />
         <Campo label="Sexo" valor={profesional.sexo} />
         <Campo label="Estado civil" valor={profesional.estadoCivil} />
       </SectionCard>
@@ -63,8 +65,11 @@ export function DatosProfesional({ profesional }: DatosProfesionalProps) {
         <Campo label="Area operativa" valor={profesional.areaOperativa} />
         <Campo label="Tipo de efector" valor={profesional.tipoEfector} />
         <Campo label="Nivel" valor={profesional.nivel} />
-        <Campo label="Planta" valor={profesional.planta} />
-        <Campo label="Fecha de ingreso" valor={profesional.fechaIngreso} />
+        <Campo label="Planta" valor={profesional.planta && etiquetaDe(OPCIONES_PLANTA, profesional.planta)} />
+        <Campo
+          label="Fecha de ingreso"
+          valor={profesional.fechaIngreso && formatearFechaSinHora(profesional.fechaIngreso)}
+        />
         <Campo
           label="Antiguedad"
           valor={

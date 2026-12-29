@@ -15,8 +15,7 @@ vi.mock('@/lib/api', () => ({
 // side effect a nivel de modulo (GlobalWorkerOptions) y usa APIs de canvas (DOMMatrix)
 // que jsdom no implementa. Sin este mock, el archivo de test entero no llega a cargar.
 vi.mock('../lib/pdfMiniaturas', () => ({
-  cargarPdf: vi.fn(),
-  renderizarMiniatura: vi.fn(),
+  generarMiniaturas: vi.fn(),
 }))
 
 const profesionalDetalle = {

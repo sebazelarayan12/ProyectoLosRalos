@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import { Outlet, Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PantallaCargando } from '@/components/PantallaCargando'
 import { useAuth } from '@/features/auth/context/AuthContext'
 
 function iniciales(nombre: string) {
@@ -46,7 +48,9 @@ export function AppLayout() {
         ) : null}
       </header>
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<PantallaCargando />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )

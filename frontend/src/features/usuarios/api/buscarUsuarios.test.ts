@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vitest'
 import type { AxiosInstance } from 'axios'
-import { buscarUsuarios, type Usuario, type PaginatedResponse } from './buscarUsuarios'
+import { buscarUsuarios, type Usuario } from './buscarUsuarios'
+import type { PaginatedResponse } from '@/lib/apiTypes'
 
 describe('buscarUsuarios', () => {
   test('hace GET a /usuarios con los params y retorna la pagina', async () => {
