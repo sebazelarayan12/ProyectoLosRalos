@@ -1,4 +1,5 @@
 import { LoginForm } from '@/features/auth/components/LoginForm'
+import { BotonInstalarApp } from '@/components/BotonInstalarApp'
 import { FondoPunteado } from '@/components/FondoPunteado'
 
 export function LoginPage() {
@@ -12,6 +13,7 @@ export function LoginPage() {
           <p className="mt-0.5 text-xs text-muted-foreground">Ingresa con tu cuenta institucional</p>
         </div>
         <LoginForm />
+        <BotonInstalarApp />
         <p className="text-center text-[11.5px] text-muted-foreground">Hospital Los Ralos - Tucuman</p>
       </div>
     </FondoPunteado>
