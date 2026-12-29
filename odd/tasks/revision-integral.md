@@ -39,3 +39,5 @@ Tests: `dotnet test LosRalos.sln` (requiere Docker), `npm test`, `npx tsc -b`, `
 - L8. 2026-12-29, verificador independiente: 7 de 7 pruebas nuevas de API verdes (PATCH, borrado definitivo, lote invalido, cambio de rol, paginado con claves repetidas, catalogo concurrente, limites de solicitudes). Leyo solo una parte del frontend.
 - L9. 2026-12-29, `estaCompleta` contaba dos veces una pagina repetida. No era alcanzable desde la pantalla, que oculta los controles de las paginas asignadas; se corrigio con tests. Frontend 215/215, react-doctor 100/100.
 - L10. 2026-12-29, revision nativa: riesgo alto, corresponde revision; no se inicio porque requiere consentimiento del usuario.
+- L11. 2026-12-29, el usuario aprobo la revision nativa: "si, revisa este cambio". No entraba en una sola pasada; se reviso en 6 partes (db63137, 5b1df67, 4a6422a y 25d1a3e dividido en tres). Las 6 aprobadas, sin hallazgos bloqueantes.
+- L12. 2026-12-29, de las advertencias se corrigieron: aviso ante corte de conexion al subir el combinado, mensaje cuando no se descarga el lector de PDF, guion en expediente vacio y test de rollback. Backend 198/198, frontend 217/217, react-doctor 100/100.

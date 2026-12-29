@@ -27,8 +27,12 @@ export function useLegajoCombinado() {
     setCargando(true)
     try {
       // pdfjs pesa mas que el resto de la app: se descarga recien al elegir un PDF.
-      const { generarMiniaturas } = await import('../lib/pdfMiniaturas')
-      const miniaturas = await generarMiniaturas(nuevo)
+      const lector = await import('../lib/pdfMiniaturas').catch(() => null)
+      if (!lector) {
+        toast.error('No se pudo cargar el lector de PDF. Recarga la pagina e intenta de nuevo')
+        return
+      }
+      const miniaturas = await lector.generarMiniaturas(nuevo)
       dispatch({ tipo: 'cargar', miniaturas })
       setArchivo(nuevo)
     } catch {

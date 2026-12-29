@@ -1,3 +1,4 @@
+using LosRalos.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -152,6 +153,30 @@ public class IntegridadDatosTests(ApiFixture api) : IClassFixture<ApiFixture>
         (await api.EnDbAsync(db => db.Profesionales.AnyAsync(p => p.Id == profesional.Id))).Should().BeFalse();
         (await api.EnDbAsync(db => db.AuditLogs.CountAsync(a =>
             a.ProfesionalId == profesional.Id && a.Accion == AccionAudit.EliminarProfesionalDefinitivo))).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task EnTransaccion_FallaDespuesDeEscribir_RevierteTodo()
+    {
+        var profesional = await api.CrearProfesionalAsync();
+        await using var scope = api.Factory.Services.CreateAsyncScope();
+        var unidadDeTrabajo = scope.ServiceProvider.GetRequiredService<IUnidadDeTrabajo>();
+        var auditRepo = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+        var profesionalRepo = scope.ServiceProvider.GetRequiredService<IProfesionalRepository>();
+        var entidad = await profesionalRepo.GetByIdAsync(profesional.Id, CancellationToken.None);
+
+        var accion = () => unidadDeTrabajo.EnTransaccionAsync(async ct =>
+        {
+            await profesionalRepo.DeleteAsync(entidad!, ct);
+            await auditRepo.RegistrarAsync(
+                AccionAudit.EliminarProfesionalDefinitivo, api.AdminId, "Admin Test", null, profesional.Id, ct: ct);
+            throw new InvalidOperationException("falla simulada");
+        }, CancellationToken.None);
+
+        await accion.Should().ThrowAsync<InvalidOperationException>();
+        (await api.EnDbAsync(db => db.Profesionales.AnyAsync(p => p.Id == profesional.Id))).Should().BeTrue();
+        (await api.EnDbAsync(db => db.AuditLogs.AnyAsync(a =>
+            a.ProfesionalId == profesional.Id && a.Accion == AccionAudit.EliminarProfesionalDefinitivo))).Should().BeFalse();
     }
 
     // --- Email de usuario ---

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { extraerMensajeError } from '@/lib/extraerMensajeError'
+import { extraerMensajeError, extraerStatusError } from '@/lib/extraerMensajeError'
 import { subirLoteDocumentos } from '../api/subirLoteDocumentos'
 import { useLegajoCombinado } from '../hooks/useLegajoCombinado'
 import { useTiposDocumento } from '../hooks/useTiposDocumento'
@@ -41,7 +41,14 @@ export function SubirLegajoCombinadoModal({
       toast.success('Legajo combinado subido correctamente')
     },
     onError: (error) => {
-      toast.error(extraerMensajeError(error, 'No se pudo subir el legajo combinado. Intenta de nuevo'))
+      toast.error(
+        extraerMensajeError(
+          error,
+          extraerStatusError(error) === undefined
+            ? 'No hubo respuesta del servidor. Revisa si los documentos ya aparecen en el legajo antes de reintentar'
+            : 'No se pudo subir el legajo combinado. Intenta de nuevo',
+        ),
+      )
     },
     // El lote se guarda entero o no se guarda. Se refresca igual ante un error porque, si se corto
     // la conexion, la API pudo haberlo guardado sin que llegue la respuesta.

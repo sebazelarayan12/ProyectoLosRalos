@@ -44,7 +44,7 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
               <Dato etiqueta="DNI">{profesional.dni}</Dato>
               <Dato etiqueta="CUIL">{profesional.cuil ?? '-'}</Dato>
               <Dato etiqueta="Cargo">{profesional.cargo}</Dato>
-              <Dato etiqueta="Expediente">{profesional.nroExpediente ?? '-'}</Dato>
+              <Dato etiqueta="Expediente">{profesional.nroExpediente || '-'}</Dato>
             </div>
             <Button variant="outline" size="sm" className="w-full" onClick={() => onVerLegajo(profesional.id)}>
               Ver legajo
@@ -69,7 +69,7 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
               <TableCell className="tabular-nums text-muted-foreground">{profesional.cuil ?? '-'}</TableCell>
               <TableCell className="text-muted-foreground">{profesional.cargo}</TableCell>
               <TableCell className="tabular-nums">
-                {profesional.nroExpediente ?? '-'}
+                {profesional.nroExpediente || '-'}
               </TableCell>
               <TableCell>
                 <TipoBadge tipo={profesional.tipo} />

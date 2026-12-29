@@ -209,6 +209,31 @@ describe('SubirLegajoCombinadoModal', () => {
     expect(screen.getByLabelText(/seleccionar pdf combinado/i)).toBeEnabled()
   })
 
+  test('si la API no responde, pide revisar el legajo antes de reintentar: el lote pudo haberse guardado', async () => {
+    vi.mocked(api.post).mockRejectedValue(new Error('Network Error'))
+    const user = userEvent.setup()
+    const archivo = new File(['contenido'], 'legajo.pdf', { type: 'application/pdf' })
+
+    render(
+      <SubirLegajoCombinadoModal profesionalId="prof-1" open onOpenChange={vi.fn()} onSubido={vi.fn()} />,
+      { wrapper },
+    )
+    await user.upload(screen.getByLabelText(/seleccionar pdf combinado/i), archivo)
+    await screen.findAllByRole('img', { name: /pagina/i })
+    for (const n of [1, 2, 3, 4]) {
+      await user.click(screen.getByRole('checkbox', { name: new RegExp(`pagina ${n}`, 'i') }))
+    }
+    await user.click(screen.getByRole('button', { name: /armar segmento/i }))
+    await elegirTipo(user, 0, 'Titulo')
+    await user.click(screen.getByRole('button', { name: /guardar/i }))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'No hubo respuesta del servidor. Revisa si los documentos ya aparecen en el legajo antes de reintentar',
+      ),
+    )
+  })
+
   test('si el PDF no se puede leer, muestra error y limpia la seleccion', async () => {
     const { generarMiniaturas } = await import('../lib/pdfMiniaturas')
     vi.mocked(generarMiniaturas).mockRejectedValueOnce(new Error('pdf invalido'))
