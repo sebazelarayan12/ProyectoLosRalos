@@ -93,11 +93,14 @@ export function estadoDePagina(estado: Segmentacion, pagina: number): EstadoPagi
 }
 
 /** Se puede guardar cuando cada pagina se asigno o se descarto y cada segmento tiene su tipo. */
-export function estaCompleta({ miniaturas, descartadas, segmentos }: Segmentacion): boolean {
-  const paginasAsignadas = segmentos.reduce((total, s) => total + s.paginaFin - s.paginaInicio + 1, 0)
+export function estaCompleta(estado: Segmentacion): boolean {
+  const { miniaturas, segmentos } = estado
   return (
     segmentos.length > 0 &&
-    descartadas.length + paginasAsignadas === miniaturas.length &&
-    segmentos.every((s) => s.tipoDocumentoNombre.trim() !== '')
+    segmentos.every((s) => s.tipoDocumentoNombre.trim() !== '') &&
+    miniaturas.every((_, indice) => {
+      const estadoPagina = estadoDePagina(estado, indice + 1)
+      return estadoPagina === 'asignada' || estadoPagina === 'descartada'
+    })
   )
 }

@@ -25,7 +25,7 @@ Tests: `dotnet test LosRalos.sln` (requiere Docker), `npm test`, `npx tsc -b`, `
 - [x] T5. Frontend: carga inicial y recursos (S9). Inline. Commit: 25d1a3e.
 - [x] T6. Frontend: react-doctor (S2). Inline. Commit: 4a6422a, 25d1a3e.
 - [x] T7. Duplicacion, configuracion y documentacion (S1). Inline. Commit: commit que incluye esta linea.
-- [ ] T8. Verificacion independiente y cierre (S1, S2, S3).
+- [x] T8. Verificacion independiente y cierre (S1, S2, S3). Commit: el que incluye esta linea.
 
 ## Log
 
@@ -36,3 +36,6 @@ Tests: `dotnet test LosRalos.sln` (requiere Docker), `npm test`, `npx tsc -b`, `
 - L5. 2026-12-29, backend: 197/197 verdes con integracion (antes 158/158).
 - L6. 2026-12-29, frontend: 212/212 verdes; JS inicial 362 kB (118 kB gzip); react-doctor 100/100 con una supresion en linea (sandbox del iframe de PDF, que rompe el visor).
 - L7. 2026-12-29, prueba en navegador contra API, Postgres y nginx reales con datos inventados: login, crear, subir, combinado, visor PDF, eliminar, editar, desactivar, logout auditado y mobile. Encontro y corrigio una CSP que bloqueaba los estilos de los toasts.
+- L8. 2026-12-29, verificador independiente: 7 de 7 pruebas nuevas de API verdes (PATCH, borrado definitivo, lote invalido, cambio de rol, paginado con claves repetidas, catalogo concurrente, limites de solicitudes). Leyo solo una parte del frontend.
+- L9. 2026-12-29, `estaCompleta` contaba dos veces una pagina repetida. No era alcanzable desde la pantalla, que oculta los controles de las paginas asignadas; se corrigio con tests. Frontend 215/215, react-doctor 100/100.
+- L10. 2026-12-29, revision nativa: riesgo alto, corresponde revision; no se inicio porque requiere consentimiento del usuario.
