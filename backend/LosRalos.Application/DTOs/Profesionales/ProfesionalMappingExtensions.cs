@@ -1,14 +1,10 @@
+using LosRalos.Application.Common;
 using LosRalos.Application.Entities;
 
 namespace LosRalos.Application.DTOs.Profesionales;
 
 public static class ProfesionalMappingExtensions
 {
-    private static string Mayusculas(string s) => s.Trim().ToUpperInvariant();
-
-    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(s))]
-    private static string? MayusculasOpcional(string? s) => s is null ? null : Mayusculas(s);
-
     private static int? CalcularAntiguedadAnios(DateOnly? fechaIngreso)
     {
         if (fechaIngreso is null) return null;
@@ -17,7 +13,6 @@ public static class ProfesionalMappingExtensions
         if (fechaIngreso.Value > hoy.AddYears(-anios)) anios--;
         return anios;
     }
-
 
     public static ProfesionalDetalleResponse ToDetalleResponse(this Profesional p) => new()
     {
@@ -76,21 +71,21 @@ public static class ProfesionalMappingExtensions
     public static Profesional ToEntity(this ProfesionalRequest req, Cargo cargo, AreaOperativa areaOperativa) => new()
     {
         Id = Guid.NewGuid(),
-        Apellido = Mayusculas(req.Apellido),
-        Nombre = Mayusculas(req.Nombre),
+        Apellido = req.Apellido.Mayusculas(),
+        Nombre = req.Nombre.Mayusculas(),
         Dni = req.Dni,
-        Cuil = req.Cuil,
+        Cuil = req.Cuil.NuloSiVacio(),
         FechaNacimiento = req.FechaNacimiento,
         Sexo = req.Sexo,
         EstadoCivil = req.EstadoCivil,
-        Domicilio = MayusculasOpcional(req.Domicilio),
-        Barrio = MayusculasOpcional(req.Barrio),
-        Localidad = Mayusculas(req.Localidad),
-        Provincia = Mayusculas(req.Provincia),
-        CodigoPostal = req.CodigoPostal,
-        Telefono = req.Telefono,
-        Email = req.Email,
-        Matricula = MayusculasOpcional(req.Matricula),
+        Domicilio = req.Domicilio.NuloSiVacio()?.Mayusculas(),
+        Barrio = req.Barrio.NuloSiVacio()?.Mayusculas(),
+        Localidad = req.Localidad.Mayusculas(),
+        Provincia = req.Provincia.Mayusculas(),
+        CodigoPostal = req.CodigoPostal.NuloSiVacio(),
+        Telefono = req.Telefono.NuloSiVacio(),
+        Email = req.Email.NuloSiVacio(),
+        Matricula = req.Matricula.NuloSiVacio()?.Mayusculas(),
         Cargo = cargo,
         CargoId = cargo.Id,
         AreaOperativa = areaOperativa,
@@ -98,7 +93,7 @@ public static class ProfesionalMappingExtensions
         TipoEfector = req.TipoEfector,
         Nivel = req.Nivel,
         Planta = req.Planta,
-        NroExpediente = MayusculasOpcional(req.NroExpediente),
+        NroExpediente = req.NroExpediente.NuloSiVacio()?.Mayusculas(),
         Tipo = req.Tipo,
         FechaIngreso = req.FechaIngreso,
         Activo = true,
@@ -106,86 +101,65 @@ public static class ProfesionalMappingExtensions
         FechaActualizacion = DateTime.UtcNow
     };
 
-    public static List<string> ApplyPatch(this Profesional p, PatchProfesionalRequest req, Cargo? cargo, AreaOperativa? areaOperativa)
+    /// <summary>
+    /// Aplica solo los campos enviados y devuelve los nombres de los que cambiaron (nunca los valores).
+    /// Un requerido en null se ignora; un opcional en null se borra.
+    /// </summary>
+    public static List<string> ApplyPatch(
+        this Profesional p, PatchProfesionalRequest req, Cargo? cargo, AreaOperativa? areaOperativa)
     {
         var changed = new List<string>();
 
-        if (req.Apellido is not null && Mayusculas(req.Apellido) != p.Apellido)
-        { p.Apellido = Mayusculas(req.Apellido); changed.Add(nameof(Profesional.Apellido)); }
+        void Requerido<T>(T? nuevo, T actual, Action<T> asignar, string campo)
+        {
+            if (nuevo is null || nuevo.Equals(actual)) return;
+            asignar(nuevo);
+            changed.Add(campo);
+        }
 
-        if (req.Nombre is not null && Mayusculas(req.Nombre) != p.Nombre)
-        { p.Nombre = Mayusculas(req.Nombre); changed.Add(nameof(Profesional.Nombre)); }
+        void Opcional<T>(T? nuevo, T? actual, Action<T?> asignar, string campo)
+        {
+            if (!req.FueEnviado(campo) || Equals(nuevo, actual)) return;
+            asignar(nuevo);
+            changed.Add(campo);
+        }
 
-        if (req.Dni is not null && req.Dni != p.Dni)
-        { p.Dni = req.Dni; changed.Add(nameof(Profesional.Dni)); }
-
-        if (req.Cuil is not null && req.Cuil != p.Cuil)
-        { p.Cuil = req.Cuil; changed.Add(nameof(Profesional.Cuil)); }
-
-        if (req.FechaNacimiento.HasValue && req.FechaNacimiento.Value != p.FechaNacimiento)
-        { p.FechaNacimiento = req.FechaNacimiento.Value; changed.Add(nameof(Profesional.FechaNacimiento)); }
-
-        if (req.Sexo.HasValue && req.Sexo.Value != p.Sexo)
-        { p.Sexo = req.Sexo.Value; changed.Add(nameof(Profesional.Sexo)); }
-
-        if (req.EstadoCivil.HasValue && req.EstadoCivil.Value != p.EstadoCivil)
-        { p.EstadoCivil = req.EstadoCivil.Value; changed.Add(nameof(Profesional.EstadoCivil)); }
-
-        if (req.Domicilio is not null && Mayusculas(req.Domicilio) != p.Domicilio)
-        { p.Domicilio = Mayusculas(req.Domicilio); changed.Add(nameof(Profesional.Domicilio)); }
-
-        if (req.Barrio is not null && Mayusculas(req.Barrio) != p.Barrio)
-        { p.Barrio = Mayusculas(req.Barrio); changed.Add(nameof(Profesional.Barrio)); }
-
-        if (req.Localidad is not null && Mayusculas(req.Localidad) != p.Localidad)
-        { p.Localidad = Mayusculas(req.Localidad); changed.Add(nameof(Profesional.Localidad)); }
-
-        if (req.Provincia is not null && Mayusculas(req.Provincia) != p.Provincia)
-        { p.Provincia = Mayusculas(req.Provincia); changed.Add(nameof(Profesional.Provincia)); }
-
-        if (req.CodigoPostal is not null && req.CodigoPostal != p.CodigoPostal)
-        { p.CodigoPostal = req.CodigoPostal; changed.Add(nameof(Profesional.CodigoPostal)); }
-
-        if (req.Telefono is not null && req.Telefono != p.Telefono)
-        { p.Telefono = req.Telefono; changed.Add(nameof(Profesional.Telefono)); }
-
-        if (req.Email is not null && req.Email != p.Email)
-        { p.Email = req.Email; changed.Add(nameof(Profesional.Email)); }
-
-        if (req.Matricula is not null && Mayusculas(req.Matricula) != p.Matricula)
-        { p.Matricula = Mayusculas(req.Matricula); changed.Add(nameof(Profesional.Matricula)); }
+        Requerido(req.Apellido?.Mayusculas(), p.Apellido, v => p.Apellido = v, nameof(p.Apellido));
+        Requerido(req.Nombre?.Mayusculas(), p.Nombre, v => p.Nombre = v, nameof(p.Nombre));
+        Requerido(req.Dni, p.Dni, v => p.Dni = v, nameof(p.Dni));
+        Opcional(req.Cuil.NuloSiVacio(), p.Cuil, v => p.Cuil = v, nameof(p.Cuil));
+        Requerido(req.FechaNacimiento, p.FechaNacimiento, v => p.FechaNacimiento = v!.Value, nameof(p.FechaNacimiento));
+        Requerido(req.Sexo, p.Sexo, v => p.Sexo = v!.Value, nameof(p.Sexo));
+        Opcional(req.EstadoCivil, p.EstadoCivil, v => p.EstadoCivil = v, nameof(p.EstadoCivil));
+        Opcional(req.Domicilio.NuloSiVacio()?.Mayusculas(), p.Domicilio, v => p.Domicilio = v, nameof(p.Domicilio));
+        Opcional(req.Barrio.NuloSiVacio()?.Mayusculas(), p.Barrio, v => p.Barrio = v, nameof(p.Barrio));
+        Requerido(req.Localidad?.Mayusculas(), p.Localidad, v => p.Localidad = v, nameof(p.Localidad));
+        Requerido(req.Provincia?.Mayusculas(), p.Provincia, v => p.Provincia = v, nameof(p.Provincia));
+        Opcional(req.CodigoPostal.NuloSiVacio(), p.CodigoPostal, v => p.CodigoPostal = v, nameof(p.CodigoPostal));
+        Opcional(req.Telefono.NuloSiVacio(), p.Telefono, v => p.Telefono = v, nameof(p.Telefono));
+        Opcional(req.Email.NuloSiVacio(), p.Email, v => p.Email = v, nameof(p.Email));
+        Opcional(req.Matricula.NuloSiVacio()?.Mayusculas(), p.Matricula, v => p.Matricula = v, nameof(p.Matricula));
 
         if (cargo is not null)
         {
-            if (cargo.Id != p.CargoId) changed.Add(nameof(Profesional.Cargo));
+            if (cargo.Id != p.CargoId) changed.Add(nameof(p.Cargo));
             p.Cargo = cargo;
             p.CargoId = cargo.Id;
         }
 
         if (areaOperativa is not null)
         {
-            if (areaOperativa.Id != p.AreaOperativaId) changed.Add(nameof(Profesional.AreaOperativa));
+            if (areaOperativa.Id != p.AreaOperativaId) changed.Add(nameof(p.AreaOperativa));
             p.AreaOperativa = areaOperativa;
             p.AreaOperativaId = areaOperativa.Id;
         }
 
-        if (req.TipoEfector.HasValue && req.TipoEfector.Value != p.TipoEfector)
-        { p.TipoEfector = req.TipoEfector.Value; changed.Add(nameof(Profesional.TipoEfector)); }
-
-        if (req.Nivel.HasValue && req.Nivel.Value != p.Nivel)
-        { p.Nivel = req.Nivel.Value; changed.Add(nameof(Profesional.Nivel)); }
-
-        if (req.Planta.HasValue && req.Planta.Value != p.Planta)
-        { p.Planta = req.Planta.Value; changed.Add(nameof(Profesional.Planta)); }
-
-        if (req.NroExpediente is not null && Mayusculas(req.NroExpediente) != p.NroExpediente)
-        { p.NroExpediente = Mayusculas(req.NroExpediente); changed.Add(nameof(Profesional.NroExpediente)); }
-
-        if (req.Tipo.HasValue && req.Tipo.Value != p.Tipo)
-        { p.Tipo = req.Tipo.Value; changed.Add(nameof(Profesional.Tipo)); }
-
-        if (req.FechaIngreso.HasValue && req.FechaIngreso.Value != p.FechaIngreso)
-        { p.FechaIngreso = req.FechaIngreso.Value; changed.Add(nameof(Profesional.FechaIngreso)); }
+        Requerido(req.TipoEfector, p.TipoEfector, v => p.TipoEfector = v!.Value, nameof(p.TipoEfector));
+        Opcional(req.Nivel, p.Nivel, v => p.Nivel = v, nameof(p.Nivel));
+        Opcional(req.Planta, p.Planta, v => p.Planta = v, nameof(p.Planta));
+        Opcional(req.NroExpediente.NuloSiVacio()?.Mayusculas(), p.NroExpediente, v => p.NroExpediente = v, nameof(p.NroExpediente));
+        Opcional(req.Tipo, p.Tipo, v => p.Tipo = v, nameof(p.Tipo));
+        Opcional(req.FechaIngreso, p.FechaIngreso, v => p.FechaIngreso = v, nameof(p.FechaIngreso));
 
         return changed;
     }

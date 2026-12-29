@@ -1,3 +1,4 @@
+using LosRalos.Application.Common;
 using LosRalos.Application.DTOs.Audit;
 using LosRalos.Application.DTOs.Shared;
 using LosRalos.Application.Interfaces;
@@ -10,6 +11,7 @@ public class AuditService(IAuditLogRepository repo) : IAuditService
         Guid? usuarioId, Guid? profesionalId, DateTime? desde, DateTime? hasta,
         string? cursor, int porPagina, CancellationToken ct)
     {
+        porPagina = Paginacion.Acotar(porPagina);
         var (items, nextCursor) = await repo.SearchAsync(usuarioId, profesionalId, desde, hasta, cursor, porPagina, ct)
             .ConfigureAwait(false);
 

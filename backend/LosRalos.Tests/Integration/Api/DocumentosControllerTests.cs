@@ -15,15 +15,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PdfSharpCore.Pdf;
-using Testcontainers.PostgreSql;
+using LosRalos.Tests.Integration.Fixtures;
 
 namespace LosRalos.Tests.Integration.Api;
 
 public class DocumentosControllerTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16")
-        .Build();
+    private readonly BaseDeDatosDePrueba _postgres = new();
 
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _adminClient = null!;

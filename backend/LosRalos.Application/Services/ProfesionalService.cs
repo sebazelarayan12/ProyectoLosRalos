@@ -1,3 +1,4 @@
+using LosRalos.Application.Common;
 using LosRalos.Application.DTOs.Profesionales;
 using LosRalos.Application.DTOs.Shared;
 using LosRalos.Application.Entities;
@@ -13,6 +14,7 @@ public class ProfesionalService(
     IAuditLogRepository auditRepo,
     ICargoRepository cargoRepo,
     IAreaOperativaRepository areaOperativaRepo,
+    IUnidadDeTrabajo unidadDeTrabajo,
     ILogger<ProfesionalService> logger) : IProfesionalService
 {
     public async Task<PaginatedResponse<ProfesionalResumenResponse>> SearchAsync(
@@ -20,6 +22,7 @@ public class ProfesionalService(
         EstadoProfesionalFiltro? estado, OrdenarPor ordenarPor,
         string? cursor, int porPagina, CancellationToken ct)
     {
+        porPagina = Paginacion.Acotar(porPagina);
         var (items, nextCursor) = await repo.SearchAsync(
                 busqueda, tipo, areaOperativaId, tipoEfector, estado, ordenarPor, cursor, porPagina, ct)
             .ConfigureAwait(false);
@@ -61,7 +64,7 @@ public class ProfesionalService(
         if (await repo.ExistsDniAsync(request.Dni, null, ct).ConfigureAwait(false))
             throw new ConflictException("El DNI ya existe en el sistema");
 
-        if (request.Cuil is not null &&
+        if (!string.IsNullOrWhiteSpace(request.Cuil) &&
             await repo.ExistsCuilAsync(request.Cuil, null, ct).ConfigureAwait(false))
             throw new ConflictException("El CUIL ya existe en el sistema");
 
@@ -98,7 +101,7 @@ public class ProfesionalService(
             await repo.ExistsDniAsync(request.Dni, profesional.Id, ct).ConfigureAwait(false))
             throw new ConflictException("El DNI ya existe en el sistema");
 
-        if (request.Cuil is not null && request.Cuil != profesional.Cuil &&
+        if (!string.IsNullOrWhiteSpace(request.Cuil) && request.Cuil != profesional.Cuil &&
             await repo.ExistsCuilAsync(request.Cuil, profesional.Id, ct).ConfigureAwait(false))
             throw new ConflictException("El CUIL ya existe en el sistema");
 
@@ -192,19 +195,24 @@ public class ProfesionalService(
             throw new AppValidationException("documentos",
                 "No se puede eliminar: el profesional tiene documentos cargados. Elimine los documentos primero.");
 
-        await auditRepo.AddAsync(new AuditLog
+        // El registro de auditoria y el borrado se confirman juntos: si el borrado falla no debe quedar
+        // asentada una eliminacion que no ocurrio.
+        await unidadDeTrabajo.EnTransaccionAsync(async token =>
         {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuarioId,
-            NombreUsuario = nombreUsuario,
-            Accion = AccionAudit.EliminarProfesionalDefinitivo,
-            ProfesionalId = profesional.Id,
-            DetalleExtra = $"{profesional.Apellido}, {profesional.Nombre}, DNI {profesional.Dni}",
-            Timestamp = DateTime.UtcNow,
-            IpOrigen = ip
-        }, ct).ConfigureAwait(false);
+            await repo.DeleteAsync(profesional, token).ConfigureAwait(false);
 
-        await repo.DeleteAsync(profesional, ct).ConfigureAwait(false);
+            await auditRepo.AddAsync(new AuditLog
+            {
+                Id = Guid.NewGuid(),
+                UsuarioId = usuarioId,
+                NombreUsuario = nombreUsuario,
+                Accion = AccionAudit.EliminarProfesionalDefinitivo,
+                ProfesionalId = profesional.Id,
+                DetalleExtra = $"{profesional.Apellido}, {profesional.Nombre}, DNI {profesional.Dni}",
+                Timestamp = DateTime.UtcNow,
+                IpOrigen = ip
+            }, token).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
 
         logger.LogInformation("Profesional {ProfesionalId} eliminado definitivamente por {UsuarioId}", id, usuarioId);
     }

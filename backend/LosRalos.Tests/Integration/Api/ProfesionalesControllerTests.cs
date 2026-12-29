@@ -14,15 +14,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Testcontainers.PostgreSql;
+using LosRalos.Tests.Integration.Fixtures;
 
 namespace LosRalos.Tests.Integration.Api;
 
 public class ProfesionalesControllerTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16")
-        .Build();
+    private readonly BaseDeDatosDePrueba _postgres = new();
 
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _adminClient = null!;
@@ -475,7 +473,7 @@ public class ProfesionalesControllerTests : IAsyncLifetime
             BuildRequest(apellido: "Suarez", dni: "44.444.444", cuil: "20-44444444-0"));
         var original = await created.Content.ReadFromJsonAsync<ProfesionalDetalleResponse>();
 
-        var patch = new PatchProfesionalRequest { Cargo = "Enfermero" };
+        var patch = new { cargo = "Enfermero" };
         var resp = await _adminClient.PatchAsJsonAsync($"/api/v1/profesionales/{original!.Id}", patch);
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -490,7 +488,7 @@ public class ProfesionalesControllerTests : IAsyncLifetime
             BuildRequest(apellido: "Diaz", dni: "77.777.777", cuil: "20-77777777-0"));
         var original = await created.Content.ReadFromJsonAsync<ProfesionalDetalleResponse>();
 
-        var patch = new PatchProfesionalRequest { AreaOperativa = "Los Ralos", NroExpediente = "1868/616-D-2017" };
+        var patch = new { areaOperativa = "Los Ralos", nroExpediente = "1868/616-D-2017" };
         var resp = await _adminClient.PatchAsJsonAsync($"/api/v1/profesionales/{original!.Id}", patch);
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -506,7 +504,7 @@ public class ProfesionalesControllerTests : IAsyncLifetime
         var original = await created.Content.ReadFromJsonAsync<ProfesionalDetalleResponse>();
 
         var resp = await _administrativoClient.PatchAsJsonAsync($"/api/v1/profesionales/{original!.Id}",
-            new PatchProfesionalRequest { Cargo = "Otro" });
+            new { cargo = "Otro" });
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
     }

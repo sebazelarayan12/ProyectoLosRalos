@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using LosRalos.Api.Middleware;
+using LosRalos.Application.Common;
 using LosRalos.Application.Entities;
 using LosRalos.Application.Entities.Enums;
 using LosRalos.Application.Interfaces;
@@ -136,6 +137,7 @@ builder.Services.AddRateLimiter(opts =>
 });
 
 // DI — Services
+builder.Services.AddScoped<IUnidadDeTrabajo, UnidadDeTrabajo>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<IAuditService, AuditService>();
@@ -200,7 +202,8 @@ else
 }
 
 // Seed admin inicial (opcional, via env vars — nunca hardcodeado)
-var seedAdminEmail = builder.Configuration["SEED_ADMIN_EMAIL"];
+// Normalizado como el resto de los emails: el login busca en minusculas.
+var seedAdminEmail = builder.Configuration["SEED_ADMIN_EMAIL"]?.NormalizarEmail();
 if (!string.IsNullOrWhiteSpace(seedAdminEmail))
 {
     using var seedScope = app.Services.CreateScope();

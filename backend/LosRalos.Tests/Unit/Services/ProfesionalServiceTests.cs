@@ -22,6 +22,7 @@ public class ProfesionalServiceTests
         _auditRepo,
         _cargoRepo,
         _areaOperativaRepo,
+        new UnidadDeTrabajoDirecta(),
         NullLogger<ProfesionalService>.Instance);
 
     private static readonly Guid UsuarioId = Guid.NewGuid();

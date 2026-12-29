@@ -1,3 +1,4 @@
+using LosRalos.Application.Common;
 using LosRalos.Application.DTOs.Shared;
 using LosRalos.Application.DTOs.Usuarios;
 using LosRalos.Application.Entities;
@@ -16,6 +17,7 @@ public class UsuarioService(
 {
     public async Task<PaginatedResponse<UsuarioResponse>> SearchAsync(string? cursor, int porPagina, CancellationToken ct)
     {
+        porPagina = Paginacion.Acotar(porPagina);
         var (items, nextCursor) = await repo.SearchAsync(cursor, porPagina, ct).ConfigureAwait(false);
 
         return new PaginatedResponse<UsuarioResponse>
@@ -60,7 +62,7 @@ public class UsuarioService(
         var usuario = await repo.GetByIdAsync(id, ct).ConfigureAwait(false)
             ?? throw new NotFoundException("Usuario no encontrado");
 
-        if (request.Email is not null && request.Email != usuario.Email &&
+        if (request.Email is not null && request.Email.NormalizarEmail() != usuario.Email &&
             await repo.ExistsEmailAsync(request.Email, usuario.Id, ct).ConfigureAwait(false))
             throw new ConflictException("El email ya existe en el sistema");
 

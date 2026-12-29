@@ -1,37 +1,19 @@
-using System.Text;
-using System.Text.Json;
+using LosRalos.Application.Common;
 using LosRalos.Application.Entities;
 using LosRalos.Application.Entities.Enums;
 using LosRalos.Application.Interfaces;
+using LosRalos.Infrastructure.Persistence.Paginacion;
 using Microsoft.EntityFrameworkCore;
 
 namespace LosRalos.Infrastructure.Persistence.Repositories;
 
 public class UsuarioRepository(AppDbContext db) : IUsuarioRepository
 {
-    // Cursor encodes (Nombre, FechaCreacion) — mismo patron que ProfesionalRepository
-    private record CursorData(string Nombre, DateTime FechaCreacion);
-
-    private static string EncodeCursor(Usuario last)
-    {
-        var json = JsonSerializer.Serialize(new CursorData(last.Nombre, last.FechaCreacion));
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-    }
-
-    private static CursorData? DecodeCursor(string? cursor)
-    {
-        if (cursor is null) return null;
-        try
-        {
-            var json = Encoding.UTF8.GetString(Convert.FromBase64String(cursor));
-            return JsonSerializer.Deserialize<CursorData>(json);
-        }
-        catch { return null; }
-    }
+    private record CursorData(string Nombre, DateTime FechaCreacion, Guid Id);
 
     public Task<Usuario?> GetByEmailAsync(string email, CancellationToken ct = default)
     {
-        var emailNormalizado = email.Trim().ToLowerInvariant();
+        var emailNormalizado = email.NormalizarEmail();
         return db.Usuarios
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Email == emailNormalizado, ct);
@@ -57,34 +39,33 @@ public class UsuarioRepository(AppDbContext db) : IUsuarioRepository
     {
         IQueryable<Usuario> q = db.Usuarios;
 
-        var cursorData = DecodeCursor(cursor);
+        var cursorData = CursorCodec.Decodificar<CursorData>(cursor);
         if (cursorData is not null)
         {
             var cn = cursorData.Nombre;
             var cf = cursorData.FechaCreacion;
+            var cid = cursorData.Id;
             q = q.Where(u =>
                 string.Compare(u.Nombre, cn) > 0 ||
-                (u.Nombre == cn && u.FechaCreacion > cf));
+                (u.Nombre == cn && (u.FechaCreacion > cf || (u.FechaCreacion == cf && u.Id.CompareTo(cid) > 0))));
         }
 
         var items = await q
             .OrderBy(u => u.Nombre)
             .ThenBy(u => u.FechaCreacion)
+            .ThenBy(u => u.Id)
             .Take(porPagina + 1)
             .AsNoTracking()
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        if (items.Count <= porPagina)
-            return (items, null);
-
-        var page = items.Take(porPagina).ToList();
-        return (page, EncodeCursor(page[^1]));
+        return CursorCodec.CortarPagina(items, porPagina, u => new CursorData(u.Nombre, u.FechaCreacion, u.Id));
     }
 
     public async Task<bool> ExistsEmailAsync(string email, Guid? excludeId, CancellationToken ct)
     {
-        var q = db.Usuarios.Where(u => u.Email == email);
+        var emailNormalizado = email.NormalizarEmail();
+        var q = db.Usuarios.Where(u => u.Email == emailNormalizado);
         if (excludeId.HasValue)
             q = q.Where(u => u.Id != excludeId.Value);
         return await q.AnyAsync(ct).ConfigureAwait(false);

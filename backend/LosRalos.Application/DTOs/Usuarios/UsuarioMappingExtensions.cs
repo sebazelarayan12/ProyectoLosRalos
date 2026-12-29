@@ -1,3 +1,4 @@
+using LosRalos.Application.Common;
 using LosRalos.Application.Entities;
 
 namespace LosRalos.Application.DTOs.Usuarios;
@@ -19,7 +20,7 @@ public static class UsuarioMappingExtensions
     {
         Id = Guid.NewGuid(),
         Nombre = req.Nombre,
-        Email = req.Email.Trim().ToLowerInvariant(),
+        Email = req.Email.NormalizarEmail(),
         PasswordHash = passwordHash,
         Rol = req.Rol,
         Activo = true,
@@ -36,7 +37,7 @@ public static class UsuarioMappingExtensions
 
         if (req.Email is not null)
         {
-            var emailNormalizado = req.Email.Trim().ToLowerInvariant();
+            var emailNormalizado = req.Email.NormalizarEmail();
             if (emailNormalizado != u.Email)
             { u.Email = emailNormalizado; changed.Add(nameof(Usuario.Email)); }
         }

@@ -1,7 +1,6 @@
-using System.Text;
-using System.Text.Json;
 using LosRalos.Application.Entities;
 using LosRalos.Application.Interfaces;
+using LosRalos.Infrastructure.Persistence.Paginacion;
 using Microsoft.EntityFrameworkCore;
 
 namespace LosRalos.Infrastructure.Persistence.Repositories;
@@ -14,27 +13,14 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 
-    // Cursor encoda Timestamp — volumen de audit en este proyecto es bajo (100-500 usuarios),
-    // colision exacta de Timestamp entre dos entradas es improbable. Mismo tradeoff aceptado
-    // que TipoDocumento.GetOrCreateAsync para este MVP.
-    private record CursorData(DateTime Timestamp);
+    // Los filtros llegan como dias de calendario del hospital; Timestamp se guarda en UTC.
+    private static readonly TimeZoneInfo ZonaHospital =
+        TimeZoneInfo.FindSystemTimeZoneById("America/Argentina/Buenos_Aires");
 
-    private static string EncodeCursor(AuditLog last)
-    {
-        var json = JsonSerializer.Serialize(new CursorData(last.Timestamp));
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-    }
+    private record CursorData(DateTime Timestamp, Guid Id);
 
-    private static CursorData? DecodeCursor(string? cursor)
-    {
-        if (cursor is null) return null;
-        try
-        {
-            var json = Encoding.UTF8.GetString(Convert.FromBase64String(cursor));
-            return JsonSerializer.Deserialize<CursorData>(json);
-        }
-        catch { return null; }
-    }
+    private static DateTime InicioDelDiaUtc(DateTime dia)
+        => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(dia.Date, DateTimeKind.Unspecified), ZonaHospital);
 
     public async Task<(List<AuditLog> Items, string? NextCursor)> SearchAsync(
         Guid? usuarioId, Guid? profesionalId, DateTime? desde, DateTime? hasta,
@@ -50,7 +36,7 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
 
         if (desde.HasValue)
         {
-            var desdeUtc = DateTime.SpecifyKind(desde.Value.Date, DateTimeKind.Utc);
+            var desdeUtc = InicioDelDiaUtc(desde.Value);
             q = q.Where(a => a.Timestamp >= desdeUtc);
         }
 
@@ -58,25 +44,25 @@ public class AuditLogRepository(AppDbContext db) : IAuditLogRepository
         {
             // hasta llega como fecha sin hora (mismo formato que <input type="date">) — se
             // interpreta como el dia completo, no como medianoche exacta.
-            var hastaUtcExclusivo = DateTime.SpecifyKind(hasta.Value.Date.AddDays(1), DateTimeKind.Utc);
+            var hastaUtcExclusivo = InicioDelDiaUtc(hasta.Value.AddDays(1));
             q = q.Where(a => a.Timestamp < hastaUtcExclusivo);
         }
 
-        var cursorData = DecodeCursor(cursor);
+        var cursorData = CursorCodec.Decodificar<CursorData>(cursor);
         if (cursorData is not null)
-            q = q.Where(a => a.Timestamp < cursorData.Timestamp);
+        {
+            var (fecha, cid) = cursorData;
+            q = q.Where(a => a.Timestamp < fecha || (a.Timestamp == fecha && a.Id.CompareTo(cid) > 0));
+        }
 
         var items = await q
             .OrderByDescending(a => a.Timestamp)
+            .ThenBy(a => a.Id)
             .Take(porPagina + 1)
             .AsNoTracking()
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        if (items.Count <= porPagina)
-            return (items, null);
-
-        var page = items.Take(porPagina).ToList();
-        return (page, EncodeCursor(page[^1]));
+        return CursorCodec.CortarPagina(items, porPagina, a => new CursorData(a.Timestamp, a.Id));
     }
 }

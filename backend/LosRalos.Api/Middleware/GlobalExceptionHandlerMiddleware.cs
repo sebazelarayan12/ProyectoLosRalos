@@ -1,6 +1,7 @@
 using System.Text.Json;
 using LosRalos.Application.Exceptions;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LosRalos.Api.Middleware;
 
@@ -14,7 +15,11 @@ public class GlobalExceptionHandlerMiddleware(RequestDelegate next, ILogger<Glob
         {
             await next(context);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // El cliente corto la conexion: no hay a quien responder ni es un error del servidor.
+        }
+        catch (Exception ex) when (!context.Response.HasStarted)
         {
             await HandleExceptionAsync(context, ex);
         }
@@ -31,6 +36,12 @@ public class GlobalExceptionHandlerMiddleware(RequestDelegate next, ILogger<Glob
             NotFoundException e => (404, "NotFound", e.Message, null),
             ConflictException e => (409, "Conflict", e.Message, null),
             AppValidationException e => (400, "ValidationError", e.Message, e.Errors),
+            // Red de seguridad para dos requests simultaneos: la validacion previa del service no los ve,
+            // la restriccion de la base si.
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
+                (409, "Conflict", "Ya existe un registro con esos datos.", null),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } =>
+                (409, "Conflict", "El registro esta en uso y no se puede modificar.", null),
             _ => (500, "InternalServerError", "Se produjo un error inesperado.", null)
         };
 

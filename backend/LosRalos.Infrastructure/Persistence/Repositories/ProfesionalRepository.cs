@@ -1,38 +1,25 @@
-using System.Text;
-using System.Text.Json;
 using LosRalos.Application.Entities;
 using LosRalos.Application.Entities.Enums;
 using LosRalos.Application.Interfaces;
+using LosRalos.Infrastructure.Persistence.Paginacion;
 using Microsoft.EntityFrameworkCore;
 
 namespace LosRalos.Infrastructure.Persistence.Repositories;
 
 public class ProfesionalRepository(AppDbContext db) : IProfesionalRepository
 {
-    // Cursor encodes (Apellido, FechaCreacion) para orden por Apellido, o (Dni) para orden por Dni
-    // (Dni es unico, no necesita tiebreak). El largo del Dni (7 u 8 digitos) entra en la comparacion
-    // para que el orden numerico no se confunda con orden lexicografico (ver OrdenNumericoDni abajo).
-    private record CursorData(string? Apellido, DateTime? FechaCreacion, string? Dni);
+    // Claves del cursor: (Apellido, FechaCreacion, Id) para orden por Apellido, o solo Dni (unico) para orden por Dni.
+    // El largo del Dni (7 u 8 digitos) entra en la comparacion para que el orden sea numerico y no lexicografico.
+    private record CursorData(string? Apellido, DateTime? FechaCreacion, Guid? Id, string? Dni);
 
-    private static string EncodeCursor(Profesional last, OrdenarPor ordenarPor)
-    {
-        var data = ordenarPor is OrdenarPor.DniAsc or OrdenarPor.DniDesc
-            ? new CursorData(null, null, last.Dni)
-            : new CursorData(last.Apellido, last.FechaCreacion, null);
-        var json = JsonSerializer.Serialize(data);
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-    }
+    private static CursorData Claves(Profesional p, OrdenarPor ordenarPor)
+        => ordenarPor is OrdenarPor.DniAsc or OrdenarPor.DniDesc
+            ? new CursorData(null, null, null, p.Dni)
+            : new CursorData(p.Apellido, p.FechaCreacion, p.Id, null);
 
-    private static CursorData? DecodeCursor(string? cursor)
-    {
-        if (cursor is null) return null;
-        try
-        {
-            var json = Encoding.UTF8.GetString(Convert.FromBase64String(cursor));
-            return JsonSerializer.Deserialize<CursorData>(json);
-        }
-        catch { return null; }
-    }
+    // Sin escapar, un "%" o "_" escrito por el usuario actuaria como comodin.
+    private static string PatronContiene(string texto)
+        => $"%{texto.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 
     public async Task<(List<Profesional> Items, string? NextCursor)> SearchAsync(
         string? busqueda, TipoLegajo? tipo, Guid? areaOperativaId, TipoEfector? tipoEfector,
@@ -47,11 +34,14 @@ public class ProfesionalRepository(AppDbContext db) : IProfesionalRepository
         };
 
         if (!string.IsNullOrWhiteSpace(busqueda))
+        {
+            var patron = PatronContiene(busqueda);
             q = q.Where(p =>
-                EF.Functions.ILike(p.Apellido, $"%{busqueda}%") ||
-                (p.NroExpediente != null && EF.Functions.ILike(p.NroExpediente, $"%{busqueda}%")) ||
-                EF.Functions.ILike(p.Dni, $"%{busqueda}%") ||
-                (p.Cuil != null && EF.Functions.ILike(p.Cuil, $"%{busqueda}%")));
+                EF.Functions.ILike(p.Apellido, patron, "\\") ||
+                (p.NroExpediente != null && EF.Functions.ILike(p.NroExpediente, patron, "\\")) ||
+                EF.Functions.ILike(p.Dni, patron, "\\") ||
+                (p.Cuil != null && EF.Functions.ILike(p.Cuil, patron, "\\")));
+        }
 
         if (tipo.HasValue)
             q = q.Where(p => p.Tipo == tipo.Value);
@@ -62,7 +52,7 @@ public class ProfesionalRepository(AppDbContext db) : IProfesionalRepository
         if (tipoEfector.HasValue)
             q = q.Where(p => p.TipoEfector == tipoEfector.Value);
 
-        var cursorData = DecodeCursor(cursor);
+        var cursorData = CursorCodec.Decodificar<CursorData>(cursor);
 
         if (ordenarPor is OrdenarPor.DniAsc or OrdenarPor.DniDesc)
         {
@@ -79,16 +69,16 @@ public class ProfesionalRepository(AppDbContext db) : IProfesionalRepository
         }
         else
         {
-            if (cursorData is { Apellido: { } ca, FechaCreacion: { } cf })
+            if (cursorData is { Apellido: { } ca, FechaCreacion: { } cf, Id: { } cid })
             {
                 q = ordenarPor == OrdenarPor.ApellidoAsc
-                    ? q.Where(p => string.Compare(p.Apellido, ca) > 0 || (p.Apellido == ca && p.FechaCreacion > cf))
-                    : q.Where(p => string.Compare(p.Apellido, ca) < 0 || (p.Apellido == ca && p.FechaCreacion > cf));
+                    ? q.Where(p => string.Compare(p.Apellido, ca) > 0 || (p.Apellido == ca && (p.FechaCreacion > cf || (p.FechaCreacion == cf && p.Id.CompareTo(cid) > 0))))
+                    : q.Where(p => string.Compare(p.Apellido, ca) < 0 || (p.Apellido == ca && (p.FechaCreacion > cf || (p.FechaCreacion == cf && p.Id.CompareTo(cid) > 0))));
             }
 
             q = ordenarPor == OrdenarPor.ApellidoAsc
-                ? q.OrderBy(p => p.Apellido).ThenBy(p => p.FechaCreacion)
-                : q.OrderByDescending(p => p.Apellido).ThenBy(p => p.FechaCreacion);
+                ? q.OrderBy(p => p.Apellido).ThenBy(p => p.FechaCreacion).ThenBy(p => p.Id)
+                : q.OrderByDescending(p => p.Apellido).ThenBy(p => p.FechaCreacion).ThenBy(p => p.Id);
         }
 
         var items = await q
@@ -98,20 +88,12 @@ public class ProfesionalRepository(AppDbContext db) : IProfesionalRepository
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        if (items.Count <= porPagina)
-            return (items, null);
-
-        var page = items.Take(porPagina).ToList();
-        return (page, EncodeCursor(page[^1], ordenarPor));
+        return CursorCodec.CortarPagina(items, porPagina, p => Claves(p, ordenarPor));
     }
 
     public async Task<Profesional?> GetByIdAsync(Guid id, CancellationToken ct)
         => await db.Profesionales
-            // Identity resolution: sin esto, dos Documentos con el mismo TipoDocumento
-            // llegan como instancias CLR distintas con igual PK. UpdateAsync() adjunta
-            // todo el grafo via navegaciones y el ChangeTracker revienta al intentar
-            // trackear dos instancias con la misma key ("cannot be tracked because
-            // another instance with the same key value is already being tracked").
+            // Identity resolution: dos documentos con el mismo TipoDocumento comparten instancia.
             .AsNoTrackingWithIdentityResolution()
             .Include(p => p.Cargo)
             .Include(p => p.AreaOperativa)
@@ -144,13 +126,21 @@ public class ProfesionalRepository(AppDbContext db) : IProfesionalRepository
 
     public async Task UpdateAsync(Profesional profesional, CancellationToken ct)
     {
-        db.Profesionales.Update(profesional);
+        // Solo la fila del profesional. Update() marcaria todo el grafo: reescribiria cada documento con los valores
+        // leidos antes y podria restaurar uno eliminado mientras tanto.
+        db.Entry(profesional).State = EntityState.Modified;
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(Profesional profesional, CancellationToken ct)
     {
-        db.Profesionales.Remove(profesional);
+        // Los documentos eliminados conservan su fila (soft delete) y la FK es Restrict: se borran junto con el legajo.
+        await db.Documentos
+            .Where(d => d.ProfesionalId == profesional.Id && d.EliminadoEn != null)
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
+        db.Entry(profesional).State = EntityState.Deleted;
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 }
