@@ -315,7 +315,8 @@ despues el archivo. El lote (`/documentos/lote`) es todo o nada.
 
 ### PATCH — ausente no es lo mismo que null
 
-Un campo ausente del JSON no cambia; `null` explicito vacia el campo opcional, y en uno obligatorio es 400.
+Un campo ausente del JSON no cambia. `null` explicito vacia un campo opcional; en uno obligatorio se ignora, y
+mandarlo en blanco es 400 (`[NoVacio]`).
 Se distingue con `PatchProfesionalRequest.FueEnviado`. En los tests mandar un objeto anonimo: serializar el
 DTO entero manda todos los campos en null.
 
