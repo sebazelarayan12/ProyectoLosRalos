@@ -31,6 +31,27 @@ describe('agregarColoresDeRespaldo', () => {
     expect(css).toContain('.n{color:rgba(0,0,0,0.1)}')
   })
 
+  test('agrega tambien el equivalente del modo oscuro, sin sumarle prioridad al selector', () => {
+    const css = agregarColoresDeRespaldo(
+      ':root{--muted:#f5f5f5}.dark{--muted:#262626}' +
+        soporte('.a,.b{background-color:color-mix(in oklab,var(--muted) 50%,transparent)}'),
+    )
+
+    expect(css).toContain(
+      '.a,.b{background-color:rgba(245,245,245,0.5)}:where(.dark) .a,:where(.dark) .b{background-color:rgba(38,38,38,0.5)}',
+    )
+  })
+
+  test('las reglas exclusivas del modo oscuro usan solo sus colores', () => {
+    const css = agregarColoresDeRespaldo(
+      ':root{--input:#e5e5e5}.dark{--input:#ffffff26}' +
+        soporte('.x:is(.dark *){background-color:color-mix(in oklab,var(--input) 30%,transparent)}'),
+    )
+
+    expect(css).toContain('.x:is(.dark *){background-color:rgba(255,255,255,0.045)}')
+    expect(css).not.toContain('229')
+  })
+
   test('deja igual lo que no puede resolver', () => {
     const original =
       RAIZ +

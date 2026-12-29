@@ -109,6 +109,11 @@ Hay PCs del hospital con Windows 7, donde Chrome y Edge quedaron en la version 1
 `lib/instalacionApp.ts` se importa en `main.tsx` porque `beforeinstallprompt` llega antes que las paginas diferidas.
 No hay service worker a proposito: guardaria datos personales en el dispositivo.
 
+## Modo oscuro
+
+`public/tema.js` aplica el tema en el head para evitar el destello blanco (la CSP no permite scripts en linea);
+`lib/tema.ts` lo alterna. Usar siempre las variables de `index.css`, nunca un color fijo: se ve mal en uno de los dos.
+
 ## Headers de nginx
 
 Viven en `nginx-security-headers.conf`. Todo `location` que use `add_header` tiene que incluirlo, porque

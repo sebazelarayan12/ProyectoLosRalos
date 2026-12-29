@@ -3,6 +3,7 @@ import { Outlet, Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BotonInstalarApp } from '@/components/BotonInstalarApp'
+import { BotonTema } from '@/components/BotonTema'
 import { PantallaCargando } from '@/components/PantallaCargando'
 import { useAuth } from '@/features/auth/context/AuthContext'
 
@@ -42,6 +43,7 @@ export function AppLayout() {
               {iniciales(usuario.nombre)}
             </div>
             <BotonInstalarApp compacto />
+            <BotonTema />
             <Button variant="ghost" size="sm" onClick={logout} aria-label="Cerrar sesion">
               <LogOut />
               <span className="hidden sm:inline">Salir</span>
