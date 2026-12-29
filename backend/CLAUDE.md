@@ -1,7 +1,7 @@
 # Legajos Digitales Backend — AI Agent Ruleset
 
 Reglas especificas para el agente que trabaja dentro de `backend/`.
-El spec autoritativo esta en `docs/specs/2026-06-28-legajos-digitales-design.md` — leerlo antes de cualquier tarea.
+El spec autoritativo esta en `docs/specs/2026-06-28-legajos-digitales-design.md` — leer las secciones que cubren la tarea.
 
 ---
 
@@ -38,31 +38,31 @@ Nunca escribas tildes en ninguna palabra ni mensaje, sin importar el contexto.
 
 ---
 
-## Reglas criticas — inamovibles
+## Reglas
 
 ### Entidades y PKs
 
-- SIEMPRE `Guid` como PK con `ValueGeneratedOnAdd()` y `HasDefaultValueSql("gen_random_uuid()")`
-- NUNCA `int` o `long` secuenciales como ID — previene enumeracion de datos sensibles
-- SIEMPRE enums con `HasConversion<string>()` + `HasCheckConstraint()` en la configuracion EF
-- NUNCA dejar que EF mapee enums como `int` a la DB (guarda "Asistencial", no 0)
+- `Guid` como PK con `ValueGeneratedOnAdd()` y `HasDefaultValueSql("gen_random_uuid()")`
+- Sin `int` o `long` secuenciales como ID — previene enumeracion de datos sensibles
+- enums con `HasConversion<string>()` + `HasCheckConstraint()` en la configuracion EF
+- No dejar que EF mapee enums como `int` a la DB (guarda "Asistencial", no 0)
 
 ### Capa Application
 
-- SIEMPRE interfaces de repositorios en `Application/Interfaces/`
-- SIEMPRE implementaciones en `Infrastructure/Persistence/Repositories/`
-- NUNCA acceder a `AppDbContext` fuera de Infrastructure
-- SIEMPRE DTOs tipados: `<Entidad>Request` para entrada, `<Entidad>Response` para salida
-- SIEMPRE mapeos via extension methods explicitos (`<Entidad>MappingExtensions`) — sin AutoMapper
-- NUNCA compartir el mismo DTO entre POST y PATCH (semanticas distintas)
+- interfaces de repositorios en `Application/Interfaces/`
+- implementaciones en `Infrastructure/Persistence/Repositories/`
+- No acceder a `AppDbContext` fuera de Infrastructure
+- DTOs tipados: `<Entidad>Request` para entrada, `<Entidad>Response` para salida
+- mapeos via extension methods explicitos (`<Entidad>MappingExtensions`) — sin AutoMapper
+- No compartir el mismo DTO entre POST y PATCH (semanticas distintas)
 
 ### Controllers
 
-- SIEMPRE `[ApiController]` + `[Route("api/v1/[controller]")]`
-- SIEMPRE recibir y retornar DTOs — nunca entidades EF
-- NUNCA logica de negocio en controllers — solo delegar al service
-- SIEMPRE aceptar `CancellationToken ct` en cada action
-- SIEMPRE `ConfigureAwait(false)` en cada `await`
+- `[ApiController]` + `[Route("api/v1/[controller]")]`
+- recibir y retornar DTOs — nunca entidades EF
+- Sin logica de negocio en controllers — solo delegar al service
+- aceptar `CancellationToken ct` en cada action
+- `ConfigureAwait(false)` en cada `await`
 
 ### Excepciones y errores
 
@@ -70,39 +70,39 @@ Nunca escribas tildes en ninguna palabra ni mensaje, sin importar el contexto.
 - `AppValidationException(field, message)` → 400 con `{ errors: { campo: "mensaje" } }`
 - `ForbiddenException` → 403
 - `UnauthorizedException` → 401
-- NUNCA lanzar `Exception` generica para errores de negocio
-- NUNCA exponer stack trace fuera de Development
+- No lanzar `Exception` generica para errores de negocio
+- No exponer stack trace fuera de Development
 
 ### Secretos y configuracion
 
-- NUNCA hardcodear secretos, passwords, ni connection strings reales
-- SIEMPRE `IOptions<T>` para settings tipados
-- SIEMPRE `DateTime.UtcNow` — NUNCA `DateTime.Now`
-- SIEMPRE `timestamptz` en PostgreSQL (ya configurado con `Npgsql.EnableLegacyTimestampBehavior=false`)
+- No hardcodear secretos, passwords, ni connection strings reales
+- `IOptions<T>` para settings tipados
+- `DateTime.UtcNow` — no `DateTime.Now`
+- `timestamptz` en PostgreSQL (ya configurado con `Npgsql.EnableLegacyTimestampBehavior=false`)
 
 ### Logging
 
-- SIEMPRE `ILogger<T>` con structured logging: `_logger.LogInformation("Texto {Param}", valor)`
-- NUNCA loguear DNI, CUIL, domicilio, email del profesional, ni contenido de archivos
-- NUNCA usar string interpolation en logs — vulnera structured logging
+- `ILogger<T>` con structured logging: `_logger.LogInformation("Texto {Param}", valor)`
+- No loguear DNI, CUIL, domicilio, email del profesional, ni contenido de archivos
+- No usar string interpolation en logs — vulnera structured logging
 
 ### AuditLog
 
-- SIEMPRE registrar los eventos definidos en `AccionAudit` (ver spec Sec. 7 / Sec. 9)
-- NUNCA hacer DELETE ni UPDATE sobre `audit_logs` — append-only sin excepciones
-- SIEMPRE `Timestamp = DateTime.UtcNow` en cada entrada
+- registrar los eventos definidos en `AccionAudit` (ver spec Sec. 7 / Sec. 9)
+- No hacer DELETE ni UPDATE sobre `audit_logs` — append-only sin excepciones
+- `Timestamp = DateTime.UtcNow` en cada entrada
 
 ### Archivos
 
-- NUNCA servir archivos como estaticos desde Nginx/wwwroot
-- SIEMPRE validar magic bytes + extension + tamanio antes de guardar
-- SIEMPRE renombrar al guardar (`Guid.NewGuid() + extension`) — nunca usar nombre original
-- SIEMPRE verificar que el path resuelto empieza con `_allowedBasePath` antes de servir
+- No servir archivos como estaticos desde Nginx/wwwroot
+- validar magic bytes + extension + tamanio antes de guardar
+- renombrar al guardar (`Guid.NewGuid() + extension`) — nunca usar nombre original
+- verificar que el path resuelto empieza con `_allowedBasePath` antes de servir
 
 ### Migrations
 
-- SIEMPRE generar migration con `dotnet ef migrations add <Nombre> --project LosRalos.Infrastructure --startup-project LosRalos.Api`
-- NUNCA editar una migration ya aplicada en el repo
+- generar migration con `dotnet ef migrations add <Nombre> --project LosRalos.Infrastructure --startup-project LosRalos.Api`
+- No editar una migration ya aplicada en el repo
 - Las migrations se aplican automaticamente en startup via `context.Database.Migrate()`
 
 ---
@@ -175,10 +175,10 @@ backend/
 │   ├── Services/              <- AuthService, ProfesionalService, etc.
 │   └── Settings/              <- JwtSettings, AuditSettings, StorageSettings
 ├── LosRalos.Infrastructure/
+│   ├── Migrations/            <- generadas por dotnet-ef
 │   ├── Persistence/
 │   │   ├── Configurations/    <- IEntityTypeConfiguration<T> por entidad
 │   │   ├── Interceptors/      <- TimestampInterceptor
-│   │   ├── Migrations/        <- generadas por dotnet-ef
 │   │   ├── Repositories/      <- implementaciones concretas
 │   │   ├── AppDbContext.cs
 │   │   └── AppDbContextFactory.cs
@@ -319,48 +319,23 @@ Decision revertida (2026-07-09): `ProfesionalResumenResponse` (listado, `GET /pr
 consciente de dejarlo sin auditar por ahora. Si se agrega auditoria de listado en el futuro, usar una
 accion distinta a `VerLegajo` (no es "ver un legajo puntual", es "ver un listado con datos sensibles").
 
-### Rate limiting de login — particionado por IP, no global (Paso 12)
+### Rate limiting por IP o usuario
 
-`AddSlidingWindowLimiter(nombre, opciones)` crea un limiter GLOBAL (una sola cuenta compartida por
-todos los llamantes), no particionado por IP — a pesar de que el nombre de la politica sea
-"LoginRateLimit". Con eso, 5 intentos fallidos de CUALQUIER usuario/IP bloqueaban el login para
-TODOS (bug de disponibilidad, y no cumplia "5 intentos por IP" del spec Sec. 9 A07). Fix: `AddPolicy`
-con `RateLimitPartition.GetSlidingWindowLimiter` particionado por `ctx.Connection.RemoteIpAddress`,
-mismo patron que ya usaba el `GlobalLimiter`. Si se agrega otro rate limit con
-`Add<Algoritmo>Limiter(nombre, opciones)` (sin partitioner), va a tener el mismo problema — usar
-siempre `AddPolicy` + `RateLimitPartition` cuando el limite debe ser por IP/usuario.
+`Add<Algoritmo>Limiter(nombre, opciones)` crea un limiter global, compartido por todos los llamantes:
+con eso, los intentos fallidos de una sola IP bloquean el login de todos. Cuando el limite es por IP o
+usuario, usar `AddPolicy` + `RateLimitPartition` particionado por `ctx.Connection.RemoteIpAddress`,
+como `LoginRateLimit` (5 intentos por IP) y `GlobalLimiter`.
 
-### `Audit:HmacKey` — fail-fast en startup (Paso 12)
+### `Audit:HmacKey` — fail-fast en startup
 
-Igual que `Jwt:Secret`, si `Audit:HmacKey` esta vacio el arranque debe fallar (antes solo tiraba con
-clave vacia en runtime, silenciosamente debil). Guard agregado en `Program.cs` junto a la validacion
-de `Jwt:Secret`.
+Igual que `Jwt:Secret`, si `Audit:HmacKey` esta vacio el arranque falla (guard en `Program.cs`).
 
-### QA + Hardening (Paso 12) — hallazgos y pendientes
+### Pins de paquetes y pendientes
 
-Hecho:
-- `frontend/Dockerfile` + `frontend/nginx.conf` creados (no existian — `docker-compose.yml` ya los
-  referenciaba, el build fallaba). Headers de seguridad exactos del spec Sec. 9 A05 (CSP,
-  X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy). Proxy `/api/` hacia
-  el servicio `api` interno (no expuesto directo al host).
-- `.dockerignore` en `backend/` y `frontend/`.
-- `.env.example` completado con `Jwt__Secret`, `Audit__HmacKey`, `Cors__AllowedOrigins__0` (faltaban
-  por completo — el arranque fallaria en cualquier deploy que solo siguiera el `.env.example` viejo).
-- `dotnet list package --vulnerable`: 2 paquetes transitivos High (`System.Net.Http` 4.3.0,
-  `System.Text.RegularExpressions` 4.3.0) traidos por `Testcontainers.PostgreSql` en
-  `LosRalos.Tests`. Fix: pin directo a versiones parcheadas (4.3.4 / 4.3.1) en el `.csproj` — NuGet
-  resuelve a la version mas alta cuando hay referencia directa. `npm audit` en frontend: 0
-  vulnerabilidades.
-- Test nuevo `Login_SeisIntentosFallidos_SextoRetorna429` (faltaba, item explicito del checklist
-  pre-deploy del spec).
-- Healthcheck agregado al servicio `frontend` en `docker-compose.yml` (faltaba, `db` y `api` ya
-  tenian).
+`LosRalos.Tests.csproj` fija `System.Net.Http` 4.3.4 y `System.Text.RegularExpressions` 4.3.1 porque
+`Testcontainers.PostgreSql` trae versiones vulnerables de ambos. No sacar esos pins.
 
 Pendiente — requiere decision de arquitectura/deploy, no se toco sin avisar:
-- Usuario de PostgreSQL con permisos minimos (hoy `POSTGRES_USER` es superusuario del contenedor via
-  imagen oficial). Separar en un rol de arranque (migrations, DDL) y un rol de runtime (solo
-  SELECT/INSERT/UPDATE/DELETE) es un cambio de infraestructura de deploy, no algo para implementar
-  sin acuerdo.
 - HTTPS con certificado real, SSL en connection string — spec ya lo marca como pendiente de hosting
   definitivo (Sec. 14).
 - PDF viewer en iOS Safari — requiere prueba manual en dispositivo real, no automatizable desde aca.

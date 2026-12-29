@@ -2,14 +2,11 @@
 
 Ver spec en `docs/specs/2026-06-28-legajos-digitales-design.md` Sec. 10 para stack y convenciones frontend.
 
-## Type-check real — `npx tsc -b`, NUNCA `npx tsc --noEmit`
+## Type-check — `npx tsc -b`
 
-El `tsconfig.json` de la raiz solo tiene `references` (a `tsconfig.app.json` y `tsconfig.node.json`),
-no `include` propio — `npx tsc --noEmit` sobre ese archivo no compila NADA, siempre sale limpio aunque
-haya errores de tipos reales en el proyecto (falso negativo silencioso). El build real (`npm run build`
-= `tsc -b && vite build`) usa modo proyecto (`-b`), que si resuelve las referencias y tipa todo. Verificar
-tipos SIEMPRE con `npx tsc -b` antes de dar un cambio por terminado — encontrado porque `docker compose
-build frontend` fallaba con errores de tipos que `tsc --noEmit` nunca habia mostrado.
+Verificar tipos con `npx tsc -b` antes de dar un cambio por terminado. `npx tsc --noEmit` no sirve
+aca: el `tsconfig.json` de la raiz solo tiene `references`, asi que no compila nada y siempre sale
+limpio aunque haya errores. `npm run build` usa `tsc -b && vite build`.
 
 ## Estructura — screaming architecture
 
@@ -83,40 +80,25 @@ en ese momento — no dejarlo para "despues". Ejemplos ya resueltos en este proy
   (hard navigation, no usa React Router) — asi el estado de `AuthContext` se re-lee desde localStorage
   al recargar, sin necesidad de sincronizar contexto manualmente.
 
-## DialogFooter con DialogContent p-0 — margenes negativos sin cancelar
+## DialogFooter con DialogContent p-0 — cancelar los margenes negativos
 
-`DialogFooter` (`components/ui/dialog.tsx`) trae por defecto `-mx-4 -mb-4` para cancelar el `p-4`
-que `DialogContent` aplica por defecto (asi el footer llega al ras del borde del dialog con su
-propio `p-4` + `rounded-b-xl`). `VisorDocumentoModal.tsx` usa `DialogContent` con `p-0` (maneja
-padding por seccion con bordes) — al pasarle `className` al `DialogFooter` solo se pisaba el
-padding, no los margenes (`cn()`/tailwind-merge no tiene por que tocar una utilidad que no se
-repite). Resultado: el footer quedaba corrido 1rem afuera del dialog real — se veia como "los
-botones pegados al borde de la ventana". Fix: agregar `mx-0 mb-0` explicito en el className del
-`DialogFooter` cuando el `DialogContent` padre usa `p-0`. Si se agrega otro modal con este mismo
-patron (`p-0` + secciones con `border-t`), aplicar el mismo `mx-0 mb-0` en su `DialogFooter`.
+`DialogFooter` (`components/ui/dialog.tsx`) trae `-mx-4 -mb-4` para compensar el `p-4` por defecto de
+`DialogContent`. Si el `DialogContent` padre usa `p-0`, pasar `mx-0 mb-0` en el className del
+`DialogFooter`; si no, el footer queda corrido 1rem afuera del dialog. Ejemplo: `VisorDocumentoModal.tsx`.
 
-## Button sin forwardRef rompia Popover (Paso 10 — combobox tipo documento)
+## Button usa forwardRef a mano (React 18)
 
-`components/ui/button.tsx` generado por shadcn NO envolvia `Button` en `React.forwardRef` (asumia
-React 19, donde `ref` es una prop normal). Este proyecto usa **React 18.3.1**, donde un componente
-funcion sin `forwardRef` recibe el warning "Function components cannot be given refs" y el `ref`
-se descarta en silencio. No importaba mientras `Button asChild` solo envolvia `Link` o triggers de
-overlays no flotantes (`Sheet`, `AlertDialog` — no necesitan medir el DOM del trigger). Se rompio
-recien con `PopoverTrigger asChild` + `Button` (combobox): Radix Popper necesita el ref real del
-trigger para calcular la posicion via floating-ui; sin el, el contenido queda pegado en su posicion
-de medicion inicial (`transform: translate(0, -200%)`, fuera de pantalla) para siempre — se ve
-"roto"/invisible aunque el DOM y los tests con jsdom (que no verifican posicionamiento real) pasen
-bien. Fix: `Button` ahora usa `React.forwardRef` (ver archivo). Si se agrega otro overlay flotante
-(`Popover`, `HoverCard`, `Tooltip`, `DropdownMenu`) con `Button asChild` como trigger, no hace falta
-tocar nada mas — ya forwardea el ref correctamente.
+`components/ui/button.tsx` envuelve `Button` en `React.forwardRef` a mano: shadcn lo genera para
+React 19 y este proyecto usa React 18.3.1, donde un componente funcion sin `forwardRef` descarta el
+`ref`. Si se regenera con `npx shadcn add button`, volver a envolverlo. Sin el ref, los overlays
+flotantes con `Button asChild` como trigger (`Popover`, `HoverCard`, `Tooltip`, `DropdownMenu`) quedan
+fuera de pantalla, y los tests con jsdom no lo detectan porque no verifican posicionamiento.
 
 ## React doctor — advertencias aceptadas (Paso 5)
 
 - `src/components/ui/field.tsx` (useMemo antes de early return) y `src/components/ui/button.tsx`
   (export de `buttonVariants` junto al componente) son boilerplate generado por `shadcn init` —
   patron estandar de shadcn, no se tocan a mano salvo que un cambio real lo requiera.
-- `lucide-react` ya esta en uso (los componentes `select.tsx` y `pagination.tsx` generados por
-  shadcn lo importan para sus iconos) — advertencia de Paso 5 resuelta, no requiere accion.
 
 ## Radix + jsdom — polyfills obligatorios (Paso 6)
 
@@ -125,17 +107,12 @@ tocar nada mas — ya forwardea el ref correctamente.
 probablemente `Combobox`, `DropdownMenu`, etc. de Radix) falla en jsdom con errores de puntero. Ya
 esta resuelto a nivel global — no hay que repetirlo por test.
 
-## Iframe de PDF — sin atributo sandbox (Paso 8)
+## Iframe de PDF — sin atributo sandbox
 
-`sandbox=""` en el iframe de `VisorDocumentoModal.tsx` (agregado por recomendacion de react-doctor)
-rompia el render de PDF en Chrome/Brave con "(blocked:other)" en Network, incluso probando
-`allow-scripts` y `allow-scripts allow-same-origin`. Root cause confirmado: el visor PDF nativo de
-Chromium (PDFium) rechaza cargar dentro de CUALQUIER iframe sandboxeado, sin importar los flags.
-Firefox (PDF.js) no tiene esa restriccion — por eso andaba ahi pero no en Chrome/Brave. Fix final:
-sacar el atributo `sandbox` por completo. El contenido es un blob generado por nosotros desde un
-archivo ya validado en backend (MIME + magic bytes), no HTML arbitrario de tercero, asi que el
-sandbox no sumaba proteccion real. Si react-doctor vuelve a marcarlo, es falso positivo — dejar
-documentado aca.
+No agregar `sandbox` al iframe de `VisorDocumentoModal.tsx`, aunque react-doctor lo marque: el visor
+PDF nativo de Chromium (PDFium) no carga dentro de un iframe sandboxeado, con ningun flag, y Chrome y
+Brave muestran "(blocked:other)". El contenido es un blob generado por nosotros desde un archivo ya
+validado en backend (MIME + magic bytes), no HTML de terceros.
 
 ## React doctor — advertencias aceptadas (Paso 8)
 

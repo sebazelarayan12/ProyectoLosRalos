@@ -14,6 +14,15 @@ En caso de contradiccion, el `CLAUDE.md` mas especifico (subcarpeta) gana — ex
 
 ---
 
+## Git — rama de trabajo
+
+Todo el trabajo de codigo (features, fixes) se hace en la rama `dev`, nunca directo en `master`.
+`master` es solo destino de merge desde `dev` cuando el cambio esta listo para produccion.
+Si al empezar una tarea el repo esta parado en `master`, cambiar a `dev` primero (o avisar antes
+de commitear ahi) salvo que el usuario pida explicitamente trabajar en `master`.
+
+---
+
 ## Infraestructura — Dokploy
 
 El deploy vive en Dokploy (VPS Contabo, acceso via Tailscale). Hay MCP oficial configurado (`dokploy-mcp`).
@@ -22,9 +31,9 @@ El deploy vive en Dokploy (VPS Contabo, acceso via Tailscale). Hay MCP oficial c
 
 ---
 
-## Skills — uso obligatorio
+## Skills
 
-Si la tarea coincide con un skill disponible en `<available_skills>`, invocarlo con la herramienta `Skill` ANTES de generar codigo o respuesta. Esto no es opcional.
+Si la tarea coincide con un skill de estas tablas, cargarlo con la herramienta `Skill` antes de escribir codigo.
 
 ### Backend
 
@@ -64,7 +73,7 @@ Resolver todas las advertencias antes de commitear. Si queda alguna abierta, doc
 
 ## Mantenimiento de CLAUDE.md de subcarpetas
 
-Al terminar cada paso del spec, revisar si `backend/CLAUDE.md` o `frontend/CLAUDE.md` necesita actualizacion:
+Al terminar una tarea, revisar si `backend/CLAUDE.md` o `frontend/CLAUDE.md` necesita actualizacion:
 
 - Nueva convencion establecida durante el paso → agregarla
 - Nuevo patron de nombrado o estructura descubierta → agregarla
@@ -75,7 +84,7 @@ No actualizar mecanicamente — solo cuando hay informacion nueva que un agente 
 
 ---
 
-## Spec autoritativo — LEER ANTES DE CUALQUIER TAREA
+## Spec autoritativo
 
 El spec completo del proyecto esta en:
 
@@ -83,9 +92,9 @@ El spec completo del proyecto esta en:
 docs/specs/2026-06-28-legajos-digitales-design.md
 ```
 
-**OBLIGATORIO:** antes de escribir codigo, crear archivos, o tomar decisiones tecnicas, leer
-el spec. Contiene el modelo de datos definitivo, endpoints, seguridad, convenciones, orden de
-implementacion, y decisiones ya tomadas. NO asumir nada que no este en el spec — verificar ahi primero.
+Antes de una tarea que toque modelo de datos, endpoints, seguridad o convenciones, leer las secciones
+del spec que la cubren: ahi estan las decisiones ya tomadas. Si el spec no define algo que cambia el
+resultado, preguntar.
 
 El spec es la fuente de verdad. Si hay contradiccion entre el spec y este CLAUDE.md, el spec gana.
 
@@ -117,7 +126,7 @@ El spec es la fuente de verdad. Si hay contradiccion entre el spec y este CLAUDE
 
 ```
 backend/    ← solucion .NET completa
-frontend/   ← React + Vite (pendiente Paso 5)
+frontend/   ← React + Vite
 docs/       ← spec y documentacion
 ```
 
@@ -206,7 +215,7 @@ mismo `IPasswordHasher` que usa el resto del sistema.
 
 ## Infraestructura
 
-- Docker compose: servicios `api`, `frontend`, `db`, volumen `storage` para archivos
+- Docker compose: servicios `api`, `frontend`, `db`, volumen `uploads_data` para archivos
 - Archivos almacenados en volumen Docker montado en `/app/uploads` (BasePath en appsettings.json), volumen `los-ralos-api-prod-lbxh3s-uploads` en prod. Backup semanal via cron en VPS (tar), ver detalle en memoria `infra/backup-dokploy`
 - Migrations automáticas en startup (`context.Database.Migrate()`)
 - Configuración via variables de entorno
@@ -214,24 +223,24 @@ mismo `IPasswordHasher` que usa el resto del sistema.
 ## Frontend — stack definitivo
 
 - **React 18 + Vite** — bundler y UI
-- **React Router v6** — routing client-side
+- **React Router v7** (`react-router-dom`) — routing client-side
 - **shadcn/ui + Tailwind CSS** — componentes y estilos (init: `npx shadcn@latest init --template vite --preset base-nova`)
 - **TanStack Query v5** — data fetching, cache, loading/error states. NO usar useEffect para fetch
-- **React Hook Form v7 + Zod v3** — formularios y validación
+- **React Hook Form v7 + Zod v4** — formularios y validación
 - **Axios** — HTTP client con interceptor JWT automático
 
 ## Frontend — convenciones de diseño
 
 - **Mobile-first:** diseñar primero para móvil, escalar a desktop con breakpoints Tailwind
 - **Responsive obligatorio:** usable en celular Y en PC
-- **Skills a usar:** `ui-ux-pro-max` + `frontend-design` en fase de diseño visual (paso 10)
+- **Skills a usar:** `ui-ux-pro-max` + `frontend-design` en cambios de diseño visual
 - **Patrones React:** lazy loading de rutas, Error Boundaries, Skeleton en loading, keys con GUID nunca con índice
 
 ## Convenciones de desarrollo
 
 - DTOs: patrón `<Entidad>Request` / `<Entidad>Response`
 - Mapeos: extension methods explícitos (sin AutoMapper)
-- Errores: middleware global con excepciones tipadas (`NotFoundException` 404, `ValidationException` 400)
+- Errores: middleware global con excepciones tipadas (`NotFoundException` 404, `AppValidationException` 400)
 - StackTrace: solo en Development
 - Repositorios: interfaces en Application, implementación en Infrastructure
 - Controllers: nunca tocan DbContext ni reciben entidades — siempre DTOs
