@@ -24,8 +24,8 @@ Tests: `dotnet test LosRalos.sln` (requiere Docker), `npm test`, `npx tsc -b`, `
 - [x] T4. Frontend: errores, sesion y cache (S1, S8). Inline. Commit: 25d1a3e.
 - [x] T5. Frontend: carga inicial y recursos (S9). Inline. Commit: 25d1a3e.
 - [x] T6. Frontend: react-doctor (S2). Inline. Commit: 4a6422a, 25d1a3e.
-- [x] T7. Duplicacion, configuracion y documentacion (S1). Inline. Commit: commit que incluye esta linea.
-- [x] T8. Verificacion independiente y cierre (S1, S2, S3). Commit: el que incluye esta linea.
+- [x] T7. Duplicacion, configuracion y documentacion (S1). Inline. Commit: 6035079, 080cf72.
+- [x] T8. Verificacion independiente y cierre (S1, S2, S3). Commit: 7735204.
 
 ## Log
 
