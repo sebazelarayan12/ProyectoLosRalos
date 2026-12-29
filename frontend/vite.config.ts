@@ -3,9 +3,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
+import { coloresDeRespaldo } from './build-plugins/coloresDeRespaldo'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), coloresDeRespaldo()],
+  build: {
+    // Chrome 109 es el ultimo que corre en Windows 7, y hay PCs del hospital con ese sistema.
+    cssTarget: ['chrome109', 'safari16.4', 'firefox128'],
+    // lightningcss agrega a cada color oklch() su equivalente hexadecimal; esbuild no lo hace en variables.
+    cssMinify: 'lightningcss',
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

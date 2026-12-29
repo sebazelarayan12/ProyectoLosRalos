@@ -96,6 +96,19 @@ vuelven a pedir los datos al recuperar el foco: cada refetch seria un acceso que
 Las paginas se importan con `lazy` en `AppRouter`. pdfjs (`lib/pdfMiniaturas`) se importa con `import()` recien
 al elegir un PDF: no importarlo de forma estatica desde ningun componente.
 
+## Windows 7 — Chrome 109
+
+Hay PCs del hospital con Windows 7, donde Chrome y Edge quedaron en la version 109. La app tiene que andar ahi:
+- Importar pdfjs desde `pdfjs-dist/legacy/build/`: la version comun usa `Iterator` y otras APIs que no existen, y
+  si entra al bundle inicial la pantalla queda en blanco antes de que React (y el `ErrorBoundary`) arranque.
+- `cssMinify: 'lightningcss'` y `build-plugins/coloresDeRespaldo.ts` agregan los colores que entiende ese
+  navegador (`oklch()` y `color-mix()` son posteriores). No sacarlos de `vite.config.ts`.
+
+## Instalacion en el celular
+
+`lib/instalacionApp.ts` se importa en `main.tsx` porque `beforeinstallprompt` llega antes que las paginas diferidas.
+No hay service worker a proposito: guardaria datos personales en el dispositivo.
+
 ## Headers de nginx
 
 Viven en `nginx-security-headers.conf`. Todo `location` que use `add_header` tiene que incluirlo, porque

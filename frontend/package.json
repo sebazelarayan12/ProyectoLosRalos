@@ -48,6 +48,8 @@
     "eslint-plugin-react-refresh": "^0.4.14",
     "globals": "^17.7.0",
     "jsdom": "^29.1.1",
+    "lightningcss": "^1.32.0",
+    "postcss": "^8.5.35",
     "shadcn": "^4.24.1",
     "typescript": "~5.6.2",
     "typescript-eslint": "^8.15.0",
