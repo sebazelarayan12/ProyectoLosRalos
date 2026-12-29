@@ -18,13 +18,13 @@ Tests: `dotnet test LosRalos.sln` (requiere Docker), `npm test`, `npx tsc -b`, `
 
 ## Tasks
 
-- [ ] T1. Backend: correccion de datos (S4, S5, S6). Inline.
-- [ ] T2. Backend: archivos y lote (S7). Inline.
-- [ ] T3. Backend: autenticacion, rate limit y cabeceras (S1). Inline.
-- [ ] T4. Frontend: errores, sesion y cache (S1, S8). Inline.
-- [ ] T5. Frontend: carga inicial y recursos (S9). Inline.
-- [ ] T6. Frontend: react-doctor (S2). Inline.
-- [ ] T7. Duplicacion, configuracion y documentacion (S1). Inline.
+- [x] T1. Backend: correccion de datos (S4, S5, S6). Inline. Commit: db63137.
+- [x] T2. Backend: archivos y lote (S7). Inline. Commit: 5b1df67.
+- [x] T3. Backend: autenticacion, rate limit y cabeceras (S1). Inline. Commit: 5b1df67.
+- [x] T4. Frontend: errores, sesion y cache (S1, S8). Inline. Commit: 25d1a3e.
+- [x] T5. Frontend: carga inicial y recursos (S9). Inline. Commit: 25d1a3e.
+- [x] T6. Frontend: react-doctor (S2). Inline. Commit: 4a6422a, 25d1a3e.
+- [x] T7. Duplicacion, configuracion y documentacion (S1). Inline. Commit: commit que incluye esta linea.
 - [ ] T8. Verificacion independiente y cierre (S1, S2, S3).
 
 ## Log
@@ -33,3 +33,6 @@ Tests: `dotnet test LosRalos.sln` (requiere Docker), `npm test`, `npx tsc -b`, `
 - L2. 2026-12-29, agregado: "tambien haz que react doctor este al 100/100"
 - L3. 2026-12-29, agregado: "docker abierto, correlo"
 - L4. Linea base: backend 78 unitarios verdes; frontend 187 tests verdes, 4 advertencias de lint, JS inicial 1130.18 kB (344.46 kB gzip); react-doctor 49/100.
+- L5. 2026-12-29, backend: 197/197 verdes con integracion (antes 158/158).
+- L6. 2026-12-29, frontend: 212/212 verdes; JS inicial 362 kB (118 kB gzip); react-doctor 100/100 con una supresion en linea (sandbox del iframe de PDF, que rompe el visor).
+- L7. 2026-12-29, prueba en navegador contra API, Postgres y nginx reales con datos inventados: login, crear, subir, combinado, visor PDF, eliminar, editar, desactivar, logout auditado y mobile. Encontro y corrigio una CSP que bloqueaba los estilos de los toasts.

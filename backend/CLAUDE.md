@@ -221,14 +221,12 @@ docker-compose up -d
 
 ### Cursor-based pagination
 
-Usar (Apellido, FechaCreacion) como clave del cursor — NO Guid como secundario (C# no tiene > para Guid y EF Core no traduce Guid.CompareTo). DateTime si traduce a SQL con >. Encodar como base64(JSON).
+Toda clave de cursor termina en `Id` como desempate; sin el, dos filas con la misma clave en el borde de
+pagina se pierden. `Guid.CompareTo` SI traduce a SQL (`a.Id.CompareTo(b) > 0`). Encodar y decodificar con
+`CursorCodec` (`Infrastructure/Persistence/Paginacion`): un cursor invalido da 400, nunca 500. `porPagina`
+se acota con `Paginacion` (1 a 100).
 
 En EF Core LINQ para comparar strings: `string.Compare(a, b) > 0` — se traduce a SQL. NO usar `a > b` en C# (CS0019).
-
-`AuditLogRepository.SearchAsync` usa cursor de una sola clave (`Timestamp`, sin tiebreak por Id) —
-distinto del patron `(Apellido, FechaCreacion)` de Profesional. Tradeoff aceptado: volumen de audit
-en este proyecto es bajo (100-500 usuarios), colision exacta de `Timestamp` entre dos entradas es
-improbable. Mismo criterio de tradeoff que `TipoDocumento.GetOrCreateAsync`.
 
 ### Orden numerico sobre un campo string (Dni) — sin CAST a numero (Paso 12)
 
@@ -295,10 +293,9 @@ service como tipos primitivos.
 ### TipoDocumento — catalogo dinamico get-or-create (Paso 4)
 
 `TipoDocumentoRepository.GetOrCreateAsync` compara con `.ToLower() == nombre.ToLower()` (traduce a
-`lower()` en Postgres, usa el indice `idx_tipo_documento_nombre_lower`). No hay manejo de race
-condition en creacion concurrente del mismo nombre — el indice UNIQUE en DB previene el duplicado
-pero una insercion concurrente lanzaria `DbUpdateException` sin capturar. Aceptable para MVP
-(100-500 usuarios, subida de documentos no es una operacion de alta concurrencia sobre el mismo tipo).
+`lower()` en Postgres, usa el indice `idx_tipo_documento_nombre_lower`). Los tres catalogos
+(tipo de documento, cargo, area operativa) comparten `CatalogoRepository`, que ante una creacion concurrente
+del mismo nombre recupera la fila ganadora en vez de fallar.
 
 `Nombre` siempre se normaliza a mayusculas (`.Trim().ToUpperInvariant()`) antes de comparar o
 guardar — convención para que el catalogo quede consistente sin importar el casing que tipee el
@@ -306,6 +303,26 @@ usuario en el combobox del frontend. El seed inicial de Paso 4 (`Dni Frente`, `T
 migration `AddDocumentos`) se normalizo a mayusculas via una migration de datos separada
 (`NormalizarTipoDocumentoMayusculas`, solo `UPDATE ... SET "Nombre" = UPPER("Nombre")`) — no se
 edito la migration original (regla: nunca tocar una migration ya aplicada).
+
+### Transacciones y auditoria
+
+Una operacion que escribe mas de una vez (ej: eliminar definitivo + audit) va dentro de
+`IUnidadDeTrabajo`, para que la auditoria no afirme algo que no paso. Registrar con la extension
+`RegistrarAsync` de `IAuditLogRepository`. En tests unitarios usar `UnidadDeTrabajoDirecta`.
+
+Con archivos: al subir, si falla la base se borran los archivos ya guardados; al eliminar, primero la base y
+despues el archivo. El lote (`/documentos/lote`) es todo o nada.
+
+### PATCH — ausente no es lo mismo que null
+
+Un campo ausente del JSON no cambia; `null` explicito vacia el campo opcional, y en uno obligatorio es 400.
+Se distingue con `PatchProfesionalRequest.FueEnviado`. En los tests mandar un objeto anonimo: serializar el
+DTO entero manda todos los campos en null.
+
+### Controllers y tests de integracion
+
+Los controllers heredan de `ApiControllerBase` (`UsuarioId`, `NombreUsuario`, `Ip`). Los tests de integracion
+usan `ApiFixture` / `BaseDeDatosDePrueba` (`Tests/Integration/Fixtures`): no levantar un contenedor por clase.
 
 ### AuditLog — DetalleExtra en edicion
 
@@ -326,9 +343,12 @@ con eso, los intentos fallidos de una sola IP bloquean el login de todos. Cuando
 usuario, usar `AddPolicy` + `RateLimitPartition` particionado por `ctx.Connection.RemoteIpAddress`,
 como `LoginRateLimit` (5 intentos por IP) y `GlobalLimiter`.
 
+El rate limiter va despues de `UseAuthentication`: antes, el usuario todavia no existe y el limite por usuario
+cae siempre a la IP.
+
 ### `Audit:HmacKey` — fail-fast en startup
 
-Igual que `Jwt:Secret`, si `Audit:HmacKey` esta vacio el arranque falla (guard en `Program.cs`).
+`Jwt:Secret` necesita al menos 32 bytes. Igual que el, si `Audit:HmacKey` esta vacio el arranque falla (guard en `Program.cs`).
 
 ### Pins de paquetes y pendientes
 

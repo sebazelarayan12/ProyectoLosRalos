@@ -64,8 +64,11 @@ Utilidad generica reutilizable entre features (ej: useDebounce)?
 Antes de dar un paso por completado, revisar si quedo JSX o logica casi identica repetida en 2+
 archivos (mismo Field+Select, mismo bloque de validacion, mismas keys de localStorage) y extraerla
 en ese momento — no dejarlo para "despues". Ejemplos ya resueltos en este proyecto:
-- `SelectField` (`src/components/SelectField.tsx`) — Field + Select + opciones, usado por
-  `FiltrosProfesionales` (Tipo y Planta). Reusar aca antes de escribir otro Select con label.
+- `SelectField` y `CampoTexto` (`src/components/`) — label + control + error. `CampoTexto` recibe `register`.
+- `ListadoPaginado` + `useCursorPagination` — cargando, error con reintento, vacio y paginacion de un listado.
+- `ConfirmarAccionDialog` — confirmacion que queda abierta si la accion falla y se bloquea mientras corre.
+- `EncabezadoTabla`, `EstadoVacio`, `EstadoBadge`, `FondoPunteado` — piezas visuales comunes.
+- `lib/fechas.ts`, `lib/archivos.ts`, `lib/apiTypes.ts` — formato de fechas y tamanios, `PaginatedResponse`.
 - `AUTH_TOKEN_KEY` / `AUTH_USUARIO_KEY` (`src/lib/authStorage.ts`) — unica fuente de verdad para
   las claves de `localStorage` de sesion, usada por `AuthContext` y `lib/api/index.ts`.
 
@@ -79,6 +82,24 @@ en ese momento — no dejarlo para "despues". Ejemplos ya resueltos en este proy
 - `onUnauthorized` (en `lib/api/index.ts`) limpia localStorage y fuerza `window.location.href = '/login'`
   (hard navigation, no usa React Router) — asi el estado de `AuthContext` se re-lee desde localStorage
   al recargar, sin necesidad de sincronizar contexto manualmente.
+
+- `logout()` avisa a la API y vacia la cache de TanStack Query (`onSesionCerrada`, conectado en `App.tsx`).
+- Las rutas solo para Admin van dentro de `RutaPorRol` en `AppRouter`. La autorizacion real es de la API.
+
+## Queries que dejan auditoria
+
+`GET /profesionales/{id}` y `GET /documentos/{id}/file` registran un acceso en la auditoria. Sus hooks no
+vuelven a pedir los datos al recuperar el foco: cada refetch seria un acceso que nadie hizo.
+
+## Carga diferida
+
+Las paginas se importan con `lazy` en `AppRouter`. pdfjs (`lib/pdfMiniaturas`) se importa con `import()` recien
+al elegir un PDF: no importarlo de forma estatica desde ningun componente.
+
+## Headers de nginx
+
+Viven en `nginx-security-headers.conf`. Todo `location` que use `add_header` tiene que incluirlo, porque
+nginx no los hereda. Cloudflare Pages (produccion) no usa este archivo.
 
 ## DialogFooter con DialogContent p-0 — cancelar los margenes negativos
 
@@ -94,12 +115,6 @@ React 19 y este proyecto usa React 18.3.1, donde un componente funcion sin `forw
 flotantes con `Button asChild` como trigger (`Popover`, `HoverCard`, `Tooltip`, `DropdownMenu`) quedan
 fuera de pantalla, y los tests con jsdom no lo detectan porque no verifican posicionamiento.
 
-## React doctor — advertencias aceptadas (Paso 5)
-
-- `src/components/ui/field.tsx` (useMemo antes de early return) y `src/components/ui/button.tsx`
-  (export de `buttonVariants` junto al componente) son boilerplate generado por `shadcn init` —
-  patron estandar de shadcn, no se tocan a mano salvo que un cambio real lo requiera.
-
 ## Radix + jsdom — polyfills obligatorios (Paso 6)
 
 `src/test/setup.ts` polyfillea `hasPointerCapture`, `setPointerCapture`, `releasePointerCapture` y
@@ -114,51 +129,20 @@ PDF nativo de Chromium (PDFium) no carga dentro de un iframe sandboxeado, con ni
 Brave muestran "(blocked:other)". El contenido es un blob generado por nosotros desde un archivo ya
 validado en backend (MIME + magic bytes), no HTML de terceros.
 
-## React doctor — advertencias aceptadas (Paso 8)
+## React doctor — 100/100 en el escaneo completo
 
-- `VisorDocumentoModal.tsx` — "Mutation without cache invalidation" en `eliminarMutation`: falso
-  positivo. La invalidacion de `['profesional', id]` se delega al caller via el callback
-  `onEliminado` (el modal no conoce esa query key, es responsabilidad de `PerfilProfesionalPage`).
-- `VisorDocumentoModal.tsx` — "State synced to a prop inside an effect" en el `useEffect` que arma
-  el blob URL: falso positivo. No es un ajuste de estado derivado de un prop — `URL.createObjectURL`
-  crea un recurso del browser que exige `revokeObjectURL` en el cleanup al cambiar `blob`. Es el caso
-  de "Synchronizing with an Effect" documentado por React, no el anti-patron de "adjusting state".
-- `VisorDocumentoModal.tsx` — "iframe missing sandbox attribute": falso positivo, ver seccion
-  "Iframe de PDF — sin atributo sandbox" arriba. Sandbox rompe el render nativo de PDF en
-  Chromium. No agregar sandbox de vuelta aunque react-doctor lo siga marcando.
-
-## React doctor — advertencias aceptadas (Paso 10)
-
-- `SubirDocumentoDropzone.tsx` — "Mutation without cache invalidation" en la mutacion de subida:
-  falso positivo, mismo patron que `VisorDocumentoModal` — la invalidacion de `['profesional', id]`
-  se delega al caller via el callback `onSubido` (el dropzone no conoce esa query key).
-- `ResetPasswordDialog.tsx` — "Mutation without cache invalidation": falso positivo. Resetear la
-  password no cambia ningun campo visible en la lista de usuarios (`nombre`/`email`/`rol`/`activo`),
-  no hay cache desactualizada que invalidar.
-- `SubirDocumentoDropzone.tsx` — "Role used instead of HTML tag" en el `div role="button"` de la
-  zona drag&drop: falso positivo. Es un dropzone real (necesita `onDragOver`/`onDrop`, que un
-  `<button>` nativo no soporta bien) con soporte de teclado agregado a mano (`tabIndex`,
-  `onKeyDown` para Enter/Space) — no un boton disfrazado.
+Mantenerlo en 100 (`npx -y react-doctor@latest . --verbose`). Hay una sola excepcion, suprimida en la linea:
+`iframe-missing-sandbox` en `VisorDocumentoModal.tsx`, por lo explicado arriba. No desactivar reglas globalmente.
+Las variantes de shadcn van en su propio archivo (`button-variants.ts`, `badge-variants.ts`).
 
 ## Paginacion cursor-based en UI (Paso 6)
 
 `PaginationPrevious`/`PaginationNext` de shadcn son para links reales (`<a href>`) navegables por
 URL. Nuestra paginacion es cursor-based con estado en memoria (sin URL por pagina), asi que
 `PaginacionResultados` usa `Button` simple con `disabled` dentro del wrapper `Pagination` (mantiene
-el rol de accesibilidad `nav`) en lugar de `PaginationLink`. El historial de cursores para "Anterior"
-se maneja con una pila en el estado del componente (`historial: (string | undefined)[]`), reseteada
-en los handlers de cambio de apellido/filtros (no en `useEffect` — sigue el patron
-`rerender-move-effect-to-event` de vercel-react-best-practices).
-
-## React doctor — advertencias aceptadas (Paso 11 — subida legajo combinado)
-
-- `SubirLegajoCombinadoModal.tsx` — "Many related useState calls": react-doctor sugiere usar
-  `useReducer` para consolidar los 6 useState relacionados (archivo, totalPaginas, miniaturas,
-  seleccionadas, descartadas, segmentos). La sugerencia es valida desde el punto de vista de
-  mantenibilidad (el estado se reseteaba junto en resetear()), pero la implementacion actual es
-  clara y funcional. Convertir a useReducer seria un refactoring no trivial con riesgo de
-  introducir bugs. Dejar como esta por ahora; es candidato para refactoring futuro si el
-  componente crece en complejidad.
+el rol de accesibilidad `nav`) en lugar de `PaginationLink`. La pila de
+cursores vive en `useCursorPagination`; llamar a `reiniciar()` en los handlers que cambian filtros, no en un
+`useEffect`.
 
 ## Invalidar tambien el listado cuando una mutacion cambia campos filtrados por el backend (Paso 12)
 

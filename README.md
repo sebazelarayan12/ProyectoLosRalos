@@ -64,7 +64,7 @@ Completá `.env` con tus propios valores (contraseña de PostgreSQL, secreto JWT
 docker compose up -d
 ```
 
-- Frontend: `http://localhost`
+- Frontend: `http://localhost:8080`
 - API: expuesta internamente al frontend vía Nginx, nunca directo al host.
 
 Las migraciones de base de datos se aplican automáticamente al levantar el contenedor `api`.
