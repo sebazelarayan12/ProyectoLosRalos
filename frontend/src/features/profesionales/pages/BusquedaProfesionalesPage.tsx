@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, Plus, Search, SearchX } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Loader2, Search, SearchX } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/context/AuthContext'
 import { puedeEscribir } from '@/features/auth/lib/roles'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useProfesionales } from '../hooks/useProfesionales'
+import { BotonNuevoProfesional } from '../components/BotonNuevoProfesional'
 import { TablaResultados } from '../components/TablaResultados'
 import { FiltrosProfesionales, type Filtros } from '../components/FiltrosProfesionales'
 import { OrdenarProfesionales } from '../components/OrdenarProfesionales'
@@ -51,8 +51,11 @@ export function BusquedaProfesionalesPage() {
     paginacion.reiniciar()
   }
 
-    return (
-    <div className="flex flex-col gap-4 p-4">
+  const conEscritura = puedeEscribir(usuario?.rol)
+
+  return (
+    // El espacio de abajo evita que el boton flotante tape la paginacion.
+    <div className={`flex flex-col gap-4 p-4 ${conEscritura ? 'max-sm:pb-24' : ''}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <Field className="sm:max-w-[420px] sm:flex-1">
           <FieldLabel htmlFor="busqueda">Apellido o expediente</FieldLabel>
@@ -73,12 +76,7 @@ export function BusquedaProfesionalesPage() {
         <div className="flex flex-wrap items-end gap-2">
           <FiltrosProfesionales filtros={filtros} onFiltrosChange={handleFiltrosChange} />
           <OrdenarProfesionales ordenarPor={ordenarPor} onOrdenarPorChange={handleOrdenarPorChange} />
-          {puedeEscribir(usuario?.rol) ? (
-            <Button onClick={() => navigate('/profesionales/nuevo')}>
-              <Plus />
-              Nuevo profesional
-            </Button>
-          ) : null}
+          {conEscritura ? <BotonNuevoProfesional /> : null}
         </div>
       </div>
 

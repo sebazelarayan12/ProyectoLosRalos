@@ -46,7 +46,7 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
               <Dato etiqueta="Cargo">{profesional.cargo}</Dato>
               <Dato etiqueta="Expediente">{profesional.nroExpediente || '-'}</Dato>
             </div>
-            <Button variant="outline" size="sm" className="w-full" onClick={() => onVerLegajo(profesional.id)}>
+            <Button variant="outline-info" size="sm" className="w-full" onClick={() => onVerLegajo(profesional.id)}>
               Ver legajo
             </Button>
           </div>
@@ -75,7 +75,7 @@ export function TablaResultados({ profesionales, onVerLegajo }: TablaResultadosP
                 <TipoBadge tipo={profesional.tipo} />
               </TableCell>
               <TableCell className="text-right">
-                <Button variant="outline" size="sm" onClick={() => onVerLegajo(profesional.id)}>
+                <Button variant="outline-info" size="sm" onClick={() => onVerLegajo(profesional.id)}>
                   Ver legajo
                 </Button>
               </TableCell>

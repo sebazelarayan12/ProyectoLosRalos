@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { FiltrosProfesionales } from './FiltrosProfesionales'
+import { FiltrosProfesionales, type Filtros } from './FiltrosProfesionales'
 import { api } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({
@@ -119,6 +120,66 @@ describe('FiltrosProfesionales', () => {
       areaOperativaId: undefined,
       tipoEfector: undefined,
       estado: 'Inactivos',
+    })
+  })
+
+  test.each<[string, Filtros, string]>([
+    ['Estado en Todos no suma', { tipo: 'NoAsistencial', areaOperativaId: 'area-1', estado: 'Todos' }, 'Filtros2'],
+    ['Estado en Activos no suma', { tipo: 'NoAsistencial', estado: 'Activos' }, 'Filtros1'],
+    ['Estado en Inactivos suma', { tipo: 'NoAsistencial', estado: 'Inactivos' }, 'Filtros2'],
+    ['sin filtros no hay numero', { estado: 'Todos' }, 'Filtros'],
+  ])('contador de filtros: %s', (_, filtros, texto) => {
+    render(<FiltrosProfesionales filtros={filtros} onFiltrosChange={vi.fn()} />, { wrapper })
+
+    expect(screen.getByRole('button', { name: /filtros/i }).textContent).toBe(texto)
+  })
+
+  describe('volver a ver todo', () => {
+    const elegidos: Filtros = { tipo: 'Asistencial', tipoEfector: 'Hospital', estado: 'Inactivos' }
+    const selector = (nombre: RegExp) => screen.getByRole('combobox', { name: nombre })
+
+    function FiltrosConEstado({ inicial, alCambiar }: { inicial: Filtros; alCambiar?: (filtros: Filtros) => void }) {
+      const [filtros, setFiltros] = useState(inicial)
+      return (
+        <FiltrosProfesionales
+          filtros={filtros}
+          onFiltrosChange={(nuevos) => {
+            setFiltros(nuevos)
+            alCambiar?.(nuevos)
+          }}
+        />
+      )
+    }
+
+    test('limpiar filtros tambien vuelve los selectores a su valor inicial', async () => {
+      const user = userEvent.setup()
+      render(<FiltrosConEstado inicial={{}} />, { wrapper })
+      await user.click(screen.getByRole('button', { name: /filtros/i }))
+      // Hay que elegirlo a mano: el error no aparecia si el filtro ya venia puesto.
+      await user.click(selector(/tipo de legajo/i))
+      await user.click(await screen.findByRole('option', { name: 'Asistencial' }))
+      expect(selector(/tipo de legajo/i)).toHaveTextContent('Asistencial')
+
+      await user.click(screen.getByRole('button', { name: /limpiar filtros/i }))
+
+      expect(selector(/tipo de legajo/i)).toHaveTextContent('Todos')
+      expect(selector(/area operativa/i)).toHaveTextContent('Todas')
+      expect(selector(/tipo de efector/i)).toHaveTextContent('Todos')
+      expect(selector(/estado/i)).toHaveTextContent('Activos')
+    })
+
+    test('elegir Todos quita solo ese filtro', async () => {
+      const alCambiar = vi.fn()
+      const user = userEvent.setup()
+      render(<FiltrosConEstado inicial={elegidos} alCambiar={alCambiar} />, { wrapper })
+      await user.click(screen.getByRole('button', { name: /filtros/i }))
+
+      await user.click(selector(/tipo de legajo/i))
+      await user.click(await screen.findByRole('option', { name: 'Todos' }))
+
+      expect(alCambiar).toHaveBeenLastCalledWith({ ...elegidos, tipo: undefined })
+      expect(selector(/tipo de legajo/i)).toHaveTextContent('Todos')
+      expect(selector(/tipo de efector/i)).toHaveTextContent('Hospital')
     })
   })
 })

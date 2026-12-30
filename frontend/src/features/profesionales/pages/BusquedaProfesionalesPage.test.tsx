@@ -110,6 +110,7 @@ describe('BusquedaProfesionalesPage', () => {
 
     expect(screen.getByRole('button', { name: /ver legajo/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /nuevo profesional/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar' })).not.toBeInTheDocument()
   })
 
   test('escribir en el buscador filtra por apellido o expediente tras el debounce', async () => {

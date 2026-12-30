@@ -32,7 +32,7 @@ export function TablaAuditoria({ eventos, onVerProfesional }: TablaAuditoriaProp
             </div>
             {evento.profesionalId ? (
               <Button
-                variant="outline"
+                variant="outline-info"
                 size="sm"
                 className="w-full"
                 onClick={() => onVerProfesional(evento.profesionalId!)}
@@ -64,7 +64,7 @@ export function TablaAuditoria({ eventos, onVerProfesional }: TablaAuditoriaProp
               <TableCell className="tabular-nums text-muted-foreground">{evento.ipOrigen ?? '-'}</TableCell>
               <TableCell className="text-right">
                 {evento.profesionalId ? (
-                  <Button variant="outline" size="sm" onClick={() => onVerProfesional(evento.profesionalId!)}>
+                  <Button variant="outline-info" size="sm" onClick={() => onVerProfesional(evento.profesionalId!)}>
                     Ver legajo
                   </Button>
                 ) : null}
