@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { DatosProfesional } from './DatosProfesional'
 import type { ProfesionalDetalle } from '../api/obtenerProfesional'
 
@@ -35,9 +36,32 @@ const profesional: ProfesionalDetalle = {
   documentos: [],
 }
 
+async function desplegarTodo() {
+  const user = userEvent.setup()
+  for (const seccion of screen.getAllByRole('button')) await user.click(seccion)
+}
+
 describe('DatosProfesional', () => {
-  test('muestra identificacion, contacto y cargo', () => {
+  test('las secciones arrancan cerradas y cada una se despliega por separado', async () => {
+    const user = userEvent.setup()
     render(<DatosProfesional profesional={profesional} />)
+    expect(screen.queryByText('12345678')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /datos personales/i }))
+    expect(screen.getByText('12345678')).toBeInTheDocument()
+    expect(screen.queryByText('3811234567')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /contacto/i }))
+    expect(screen.getByText('12345678')).toBeInTheDocument()
+    expect(screen.getByText('3811234567')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /datos personales/i }))
+    expect(screen.queryByText('12345678')).not.toBeInTheDocument()
+  })
+
+  test('muestra identificacion, contacto y cargo', async () => {
+    render(<DatosProfesional profesional={profesional} />)
+    await desplegarTodo()
 
     expect(screen.getByText('12345678')).toBeInTheDocument()
     expect(screen.getByText('20-12345678-9')).toBeInTheDocument()
@@ -50,14 +74,16 @@ describe('DatosProfesional', () => {
     expect(screen.getByText('11 años')).toBeInTheDocument()
   })
 
-  test('muestra guion cuando no hay fecha de ingreso cargada', () => {
+  test('muestra guion cuando no hay fecha de ingreso cargada', async () => {
     render(<DatosProfesional profesional={{ ...profesional, fechaIngreso: null, antiguedadAnios: null }} />)
+    await desplegarTodo()
 
     expect(screen.getAllByText('-').length).toBeGreaterThan(0)
   })
 
-  test('muestra guion cuando un campo opcional es null', () => {
+  test('muestra guion cuando un campo opcional es null', async () => {
     render(<DatosProfesional profesional={{ ...profesional, matricula: null, telefono: null }} />)
+    await desplegarTodo()
 
     expect(screen.getAllByText('-').length).toBeGreaterThan(0)
   })

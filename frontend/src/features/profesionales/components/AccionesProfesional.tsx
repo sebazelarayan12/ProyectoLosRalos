@@ -1,8 +1,15 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Power, Trash2 } from 'lucide-react'
+import { MoreHorizontal, Power, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
@@ -10,7 +17,56 @@ import { desactivarProfesional } from '../api/desactivarProfesional'
 import { reactivarProfesional } from '../api/reactivarProfesional'
 import { eliminarProfesionalDefinitivo } from '../api/eliminarProfesionalDefinitivo'
 
-export function DesactivarReactivarProfesionalAction({ id, activo }: { id: string; activo: boolean }) {
+type DialogProps = {
+  id: string
+  abierto: boolean
+  onAbiertoChange: (abierto: boolean) => void
+}
+
+/** Acciones poco frecuentes del legajo, detras del boton de tres puntos. */
+export function MenuAccionesProfesional({ id, activo }: { id: string; activo?: boolean }) {
+  // Los dialogs van fuera del menu: su contenido se desmonta al elegir una opcion.
+  const [dialogo, setDialogo] = useState<'estado' | 'eliminar' | null>(null)
+  const cerrarDialogo = () => setDialogo(null)
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" aria-label="Mas acciones" title="Mas acciones">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          {activo !== undefined ? (
+            <DropdownMenuItem onSelect={() => setDialogo('estado')}>
+              <Power aria-hidden />
+              {activo ? 'Desactivar' : 'Reactivar'}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem
+            className="text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
+            onSelect={() => setDialogo('eliminar')}
+          >
+            <Trash2 aria-hidden />
+            Eliminar definitivamente
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {activo !== undefined ? (
+        <EstadoProfesionalDialog
+          id={id}
+          activo={activo}
+          abierto={dialogo === 'estado'}
+          onAbiertoChange={cerrarDialogo}
+        />
+      ) : null}
+      <EliminarProfesionalDialog id={id} abierto={dialogo === 'eliminar'} onAbiertoChange={cerrarDialogo} />
+    </>
+  )
+}
+
+function EstadoProfesionalDialog({ id, activo, abierto, onAbiertoChange }: DialogProps & { activo: boolean }) {
   const queryClient = useQueryClient()
 
   const mutation = useMutation({
@@ -28,12 +84,8 @@ export function DesactivarReactivarProfesionalAction({ id, activo }: { id: strin
 
   return (
     <ConfirmarAccionDialog
-      trigger={
-        <Button variant="outline" size="sm">
-          <Power />
-          {activo ? 'Desactivar' : 'Reactivar'}
-        </Button>
-      }
+      abierto={abierto}
+      onAbiertoChange={onAbiertoChange}
       titulo={activo ? 'Desactivar profesional' : 'Reactivar profesional'}
       descripcion={
         activo
@@ -46,7 +98,7 @@ export function DesactivarReactivarProfesionalAction({ id, activo }: { id: strin
   )
 }
 
-export function EliminarProfesionalDefinitivoAction({ id }: { id: string }) {
+function EliminarProfesionalDialog({ id, abierto, onAbiertoChange }: DialogProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -64,12 +116,10 @@ export function EliminarProfesionalDefinitivoAction({ id }: { id: string }) {
 
   return (
     <ConfirmarAccionDialog
-      trigger={
-        <Button variant="destructive" size="sm">
-          <Trash2 />
-          Eliminar definitivamente
-        </Button>
-      }
+      abierto={abierto}
+      onAbiertoChange={onAbiertoChange}
+      peligrosa
+      textoConfirmar="Eliminar"
       titulo="Eliminar profesional"
       descripcion="Esta accion no se puede deshacer. Se borra el legajo completo. Si el profesional tiene documentos cargados, hay que eliminarlos primero."
       pendiente={mutation.isPending}

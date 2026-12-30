@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Briefcase, MapPin, Phone, User } from 'lucide-react'
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Accordion } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -13,13 +13,14 @@ import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
 import { useCargos } from '../hooks/useCargos'
 import { useAreasOperativas } from '../hooks/useAreasOperativas'
 import { OPCIONES_PLANTA, OPCIONES_TIPO_EFECTOR, OPCIONES_TIPO_LEGAJO } from '../lib/opciones'
+import { SeccionAcordeon } from './SeccionAcordeon'
 import type { ProfesionalRequestPayload } from '../api/crearProfesional'
 
 type EstadoSeccion = { variant: 'secondary' | 'outline' | 'destructive'; label: string }
 
 function SeccionForm({
   value,
-  icon: Icon,
+  icon,
   titulo,
   subtitulo,
   estado,
@@ -33,27 +34,21 @@ function SeccionForm({
   children: React.ReactNode
 }) {
   return (
-    <AccordionItem value={value} className="rounded-xl border bg-card px-4">
-      <AccordionTrigger className="py-4 hover:no-underline">
-        <span className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-accent text-accent-foreground">
-            <Icon className="size-[17px]" />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5 text-left">
-            <span className="font-heading text-[15px] font-semibold leading-none">{titulo}</span>
-            <span className="text-xs font-normal text-muted-foreground">{subtitulo}</span>
-          </span>
-        </span>
-        {estado && (
+    <SeccionAcordeon
+      value={value}
+      icon={icon}
+      titulo={titulo}
+      subtitulo={subtitulo}
+      extra={
+        estado ? (
           <Badge variant={estado.variant} className="mr-1">
             {estado.label}
           </Badge>
-        )}
-      </AccordionTrigger>
-      <AccordionContent className="pb-4">
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">{children}</div>
-      </AccordionContent>
-    </AccordionItem>
+        ) : null
+      }
+    >
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">{children}</div>
+    </SeccionAcordeon>
   )
 }
 

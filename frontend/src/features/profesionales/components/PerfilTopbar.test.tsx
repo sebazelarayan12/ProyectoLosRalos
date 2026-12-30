@@ -63,6 +63,11 @@ function renderTopbarConRutas() {
   )
 }
 
+async function elegirAccion(user: ReturnType<typeof userEvent.setup>, nombre: RegExp) {
+  await user.click(screen.getByRole('button', { name: 'Mas acciones' }))
+  await user.click(await screen.findByRole('menuitem', { name: nombre }))
+}
+
 describe('PerfilTopbar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -107,6 +112,7 @@ describe('PerfilTopbar', () => {
   test('no muestra acciones de desactivar/eliminar si puedeEscribir es false', () => {
     renderTopbar({ puedeEscribir: false, activo: true })
 
+    expect(screen.queryByRole('button', { name: 'Mas acciones' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /desactivar/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument()
   })
@@ -116,7 +122,7 @@ describe('PerfilTopbar', () => {
     const user = userEvent.setup()
     renderTopbar({ puedeEscribir: true, activo: true })
 
-    await user.click(screen.getByRole('button', { name: /^desactivar$/i }))
+    await elegirAccion(user, /^desactivar$/i)
     await user.click(await screen.findByRole('button', { name: /confirmar/i }))
 
     expect(api.delete).toHaveBeenCalledWith('/profesionales/p1')
@@ -128,16 +134,52 @@ describe('PerfilTopbar', () => {
     const user = userEvent.setup()
     renderTopbar({ puedeEscribir: true, activo: false })
 
-    await user.click(screen.getByRole('button', { name: /^reactivar$/i }))
+    await elegirAccion(user, /^reactivar$/i)
     await user.click(await screen.findByRole('button', { name: /confirmar/i }))
 
     expect(api.patch).toHaveBeenCalledWith('/profesionales/p1/reactivar')
     expect(toast.success).toHaveBeenCalledWith('Profesional reactivado')
   })
 
-  test('boton Eliminar definitivamente siempre visible aunque el profesional tenga documentos', () => {
+  test('las acciones secundarias aparecen recien al abrir el menu', async () => {
+    const user = userEvent.setup()
     renderTopbar({ puedeEscribir: true, activo: true })
-    expect(screen.getByRole('button', { name: /eliminar definitivamente/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^editar$/i })).toBeInTheDocument()
+    expect(screen.queryByText(/desactivar|eliminar/i)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Mas acciones' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Desactivar' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Eliminar definitivamente' })).toBeInTheDocument()
+  })
+
+  test('cancelar no ejecuta la accion y deja volver a abrir el menu', async () => {
+    const user = userEvent.setup()
+    renderTopbar({ puedeEscribir: true, activo: true })
+
+    await elegirAccion(user, /eliminar definitivamente/i)
+    await user.click(await screen.findByRole('button', { name: /cancelar/i }))
+
+    expect(api.delete).not.toHaveBeenCalled()
+    await elegirAccion(user, /^desactivar$/i)
+    expect(await screen.findByText('Desactivar profesional')).toBeInTheDocument()
+  })
+
+  test('eliminar se muestra como un aviso en rojo; desactivar no', async () => {
+    const user = userEvent.setup()
+    renderTopbar({ puedeEscribir: true, activo: true })
+
+    await elegirAccion(user, /eliminar definitivamente/i)
+    expect(await screen.findByText('Eliminar profesional')).toHaveClass('text-destructive')
+    const eliminar = screen.getByRole('button', { name: 'Eliminar' })
+    expect(eliminar).toHaveClass('bg-destructive')
+    // Si quedan los dos fondos, gana el azul.
+    expect(eliminar).not.toHaveClass('bg-primary')
+    await user.click(screen.getByRole('button', { name: /cancelar/i }))
+
+    await elegirAccion(user, /^desactivar$/i)
+    expect(await screen.findByText('Desactivar profesional')).not.toHaveClass('text-destructive')
+    expect(screen.getByRole('button', { name: 'Confirmar' })).not.toHaveClass('bg-destructive')
   })
 
   test('Eliminar definitivamente con exito navega a /profesionales', async () => {
@@ -145,8 +187,8 @@ describe('PerfilTopbar', () => {
     const user = userEvent.setup()
     renderTopbarConRutas()
 
-    await user.click(screen.getByRole('button', { name: /eliminar definitivamente/i }))
-    await user.click(await screen.findByRole('button', { name: /confirmar/i }))
+    await elegirAccion(user, /eliminar definitivamente/i)
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }))
 
     expect(api.delete).toHaveBeenCalledWith('/profesionales/p1/definitivo')
     expect(await screen.findByText('Pantalla busqueda profesionales')).toBeInTheDocument()
@@ -159,10 +201,10 @@ describe('PerfilTopbar', () => {
     const user = userEvent.setup()
     renderTopbar({ puedeEscribir: true, activo: true })
 
-    await user.click(screen.getByRole('button', { name: /eliminar definitivamente/i }))
-    await user.click(await screen.findByRole('button', { name: /confirmar/i }))
+    await elegirAccion(user, /eliminar definitivamente/i)
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }))
 
-    await screen.findByRole('button', { name: /confirmar/i })
+    await screen.findByRole('button', { name: 'Eliminar' })
     expect(toast.error).toHaveBeenCalledWith(
       'No se puede eliminar: el profesional tiene documentos cargados. Elimine los documentos primero.',
     )
@@ -179,7 +221,7 @@ describe('PerfilTopbar', () => {
     const user = userEvent.setup()
     renderTopbar({ puedeEscribir: true, activo: true })
 
-    await user.click(screen.getByRole('button', { name: /^desactivar$/i }))
+    await elegirAccion(user, /^desactivar$/i)
     await user.click(await screen.findByRole('button', { name: /confirmar/i }))
 
     expect(screen.getByRole('button', { name: /confirmar/i })).toBeDisabled()

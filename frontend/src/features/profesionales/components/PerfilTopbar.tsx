@@ -2,7 +2,7 @@ import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EstadoBadge } from '@/components/EstadoBadge'
 import type { TipoLegajo } from '../api/buscarProfesionales'
-import { DesactivarReactivarProfesionalAction, EliminarProfesionalDefinitivoAction } from './AccionesProfesional'
+import { MenuAccionesProfesional } from './AccionesProfesional'
 import { TipoLegajoBadge } from './TipoLegajoBadge'
 import { VolverBusquedaButton } from './VolverBusquedaButton'
 
@@ -53,10 +53,7 @@ export function PerfilTopbar({
             <Pencil />
             Editar
           </Button>
-          {activo !== undefined ? (
-            <DesactivarReactivarProfesionalAction id={id} activo={activo} />
-          ) : null}
-          <EliminarProfesionalDefinitivoAction id={id} />
+          <MenuAccionesProfesional id={id} activo={activo} />
         </div>
       ) : null}
     </div>

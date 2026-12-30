@@ -98,6 +98,7 @@ describe('PerfilProfesionalPage', () => {
     renderPage()
 
     expect(await screen.findByText('Perez, Sara Gisela')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: /datos personales/i }))
     expect(screen.getByText('12345678')).toBeInTheDocument()
     expect(screen.getAllByText('DNI').length).toBeGreaterThan(0)
   })
@@ -180,7 +181,7 @@ describe('PerfilProfesionalPage', () => {
 
     expect(await screen.findByRole('link', { name: /descargar/i })).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /editar|eliminar|desactivar|subir/i, hidden: true }),
+      screen.queryByRole('button', { name: /editar|eliminar|desactivar|subir|mas acciones/i, hidden: true }),
     ).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/tipo de documento/i)).not.toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalledWith('/tipos-documento')

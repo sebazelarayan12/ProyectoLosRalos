@@ -1,6 +1,8 @@
 import { Briefcase, Phone, User } from 'lucide-react'
+import { Accordion } from '@/components/ui/accordion'
 import { formatearFechaSinHora } from '@/lib/fechas'
 import { etiquetaDe, OPCIONES_PLANTA } from '../lib/opciones'
+import { SeccionAcordeon } from './SeccionAcordeon'
 import type { ProfesionalDetalle } from '../api/obtenerProfesional'
 
 type DatosProfesionalProps = {
@@ -16,69 +18,53 @@ function Campo({ label, valor, mono }: { label: string; valor: string | null; mo
   )
 }
 
-function SectionCard({
-  icon: Icon,
-  titulo,
-  children,
-}: {
-  icon: typeof User
-  titulo: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-3.5 rounded-xl border bg-card p-4">
-      <div className="flex items-center gap-2">
-        <span className="flex size-[26px] items-center justify-center rounded-[7px] bg-accent text-accent-foreground">
-          <Icon className="size-[15px]" />
-        </span>
-        <h2 className="font-heading text-[15px] font-semibold">{titulo}</h2>
-      </div>
-      <div className="flex flex-col gap-2.5">{children}</div>
-    </div>
-  )
-}
-
 export function DatosProfesional({ profesional }: DatosProfesionalProps) {
   return (
-    <div className="flex flex-col gap-4">
-      <SectionCard icon={User} titulo="Datos personales">
-        <Campo label="DNI" valor={profesional.dni} mono />
-        <Campo label="CUIL" valor={profesional.cuil} mono />
-        <Campo label="Matricula" valor={profesional.matricula} mono />
-        <Campo label="Fecha de nacimiento" valor={formatearFechaSinHora(profesional.fechaNacimiento)} />
-        <Campo label="Sexo" valor={profesional.sexo} />
-        <Campo label="Estado civil" valor={profesional.estadoCivil} />
-      </SectionCard>
+    <Accordion type="multiple" className="gap-4">
+      <SeccionAcordeon icon={User} titulo="Datos personales" subtitulo="Identificacion del profesional" value="personales">
+        <div className="flex flex-col gap-2.5">
+          <Campo label="DNI" valor={profesional.dni} mono />
+          <Campo label="CUIL" valor={profesional.cuil} mono />
+          <Campo label="Matricula" valor={profesional.matricula} mono />
+          <Campo label="Fecha de nacimiento" valor={formatearFechaSinHora(profesional.fechaNacimiento)} />
+          <Campo label="Sexo" valor={profesional.sexo} />
+          <Campo label="Estado civil" valor={profesional.estadoCivil} />
+        </div>
+      </SeccionAcordeon>
 
-      <SectionCard icon={Phone} titulo="Contacto">
-        <Campo label="Telefono" valor={profesional.telefono} mono />
-        <Campo label="Domicilio" valor={profesional.domicilio} />
-        <Campo label="Barrio" valor={profesional.barrio} />
-        <Campo label="Localidad" valor={profesional.localidad} />
-        <Campo label="Provincia" valor={profesional.provincia} />
-        <Campo label="Codigo postal" valor={profesional.codigoPostal} />
-        <Campo label="Email" valor={profesional.email} />
-      </SectionCard>
+      <SeccionAcordeon icon={Phone} titulo="Contacto" subtitulo="Telefono, correo y domicilio" value="contacto">
+        <div className="flex flex-col gap-2.5">
+          <Campo label="Telefono" valor={profesional.telefono} mono />
+          <Campo label="Domicilio" valor={profesional.domicilio} />
+          <Campo label="Barrio" valor={profesional.barrio} />
+          <Campo label="Localidad" valor={profesional.localidad} />
+          <Campo label="Provincia" valor={profesional.provincia} />
+          <Campo label="Codigo postal" valor={profesional.codigoPostal} />
+          <Campo label="Email" valor={profesional.email} />
+        </div>
+      </SeccionAcordeon>
 
-      <SectionCard icon={Briefcase} titulo="Cargo">
-        <Campo label="Cargo" valor={profesional.cargo} />
-        <Campo label="Area operativa" valor={profesional.areaOperativa} />
-        <Campo label="Tipo de efector" valor={profesional.tipoEfector} />
-        <Campo label="Nivel" valor={profesional.nivel} />
-        <Campo label="Planta" valor={profesional.planta && etiquetaDe(OPCIONES_PLANTA, profesional.planta)} />
-        <Campo
-          label="Fecha de ingreso"
-          valor={profesional.fechaIngreso && formatearFechaSinHora(profesional.fechaIngreso)}
-        />
-        <Campo
-          label="Antiguedad"
-          valor={
-            profesional.antiguedadAnios === null
-              ? null
-              : `${profesional.antiguedadAnios} ${profesional.antiguedadAnios === 1 ? 'año' : 'años'}`
-          }
-        />
-      </SectionCard>
-    </div>
+      <SeccionAcordeon icon={Briefcase} titulo="Cargo" subtitulo="Area, planta y antiguedad" value="cargo">
+        <div className="flex flex-col gap-2.5">
+          <Campo label="Cargo" valor={profesional.cargo} />
+          <Campo label="Area operativa" valor={profesional.areaOperativa} />
+          <Campo label="Tipo de efector" valor={profesional.tipoEfector} />
+          <Campo label="Nivel" valor={profesional.nivel} />
+          <Campo label="Planta" valor={profesional.planta && etiquetaDe(OPCIONES_PLANTA, profesional.planta)} />
+          <Campo
+            label="Fecha de ingreso"
+            valor={profesional.fechaIngreso && formatearFechaSinHora(profesional.fechaIngreso)}
+          />
+          <Campo
+            label="Antiguedad"
+            valor={
+              profesional.antiguedadAnios === null
+                ? null
+                : `${profesional.antiguedadAnios} ${profesional.antiguedadAnios === 1 ? 'año' : 'años'}`
+            }
+          />
+        </div>
+      </SeccionAcordeon>
+    </Accordion>
   )
 }
