@@ -1,6 +1,4 @@
 import type { SelectFieldOption } from '@/components/SelectField'
+import { ROLES } from '@/features/auth/lib/roles'
 
-export const OPCIONES_ROL: SelectFieldOption[] = [
-  { value: 'Admin', label: 'Admin' },
-  { value: 'Administrativo', label: 'Administrativo' },
-]
+export const OPCIONES_ROL: SelectFieldOption[] = ROLES.map((rol) => ({ value: rol, label: rol }))

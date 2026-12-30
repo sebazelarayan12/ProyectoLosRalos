@@ -6,6 +6,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { CampoTexto } from '@/components/CampoTexto'
 import { SelectField } from '@/components/SelectField'
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
+import { ROLES } from '@/features/auth/lib/roles'
 import { OPCIONES_ROL } from '../lib/opcionesRol'
 import type { CrearUsuarioPayload } from '../api/crearUsuario'
 
@@ -13,7 +14,7 @@ const usuarioSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido'),
   email: z.email('Email invalido'),
   password: z.string().regex(/^(?=.*\d).{8,}$/, 'Minimo 8 caracteres y al menos 1 numero'),
-  rol: z.enum(['Admin', 'Administrativo'], { message: 'Rol requerido' }),
+  rol: z.enum(ROLES, { message: 'Rol requerido' }),
 })
 
 export type UsuarioFormValues = z.infer<typeof usuarioSchema>

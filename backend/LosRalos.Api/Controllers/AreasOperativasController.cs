@@ -1,3 +1,4 @@
+using LosRalos.Api.Authorization;
 using LosRalos.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace LosRalos.Api.Controllers;
 public class AreasOperativasController(IProfesionalService service) : ControllerBase
 {
     [HttpGet]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Lectura)]
     [ProducesResponseType(200)]
     public async Task<IActionResult> List(CancellationToken ct)
     {

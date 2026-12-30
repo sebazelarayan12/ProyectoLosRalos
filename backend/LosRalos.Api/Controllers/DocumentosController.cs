@@ -1,3 +1,4 @@
+using LosRalos.Api.Authorization;
 using LosRalos.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace LosRalos.Api.Controllers;
 public class DocumentosController(IDocumentoService service) : ApiControllerBase
 {
     [HttpGet("{id:guid}/file")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Lectura)]
     [ProducesResponseType(200)]
     [ProducesResponseType(404)]
     public async Task<IActionResult> GetFile(Guid id, [FromQuery] bool download, CancellationToken ct)
@@ -25,7 +26,7 @@ public class DocumentosController(IDocumentoService service) : ApiControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(204)]
     [ProducesResponseType(404)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)

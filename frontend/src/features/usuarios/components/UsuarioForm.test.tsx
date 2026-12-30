@@ -30,7 +30,7 @@ describe('UsuarioForm', () => {
     expect(useUnsavedChangesWarning).toHaveBeenLastCalledWith(true)
   })
 
-  test('con datos validos llama a onSubmit con el payload correcto', async () => {
+  test.each(['Administrativo', 'Visor'])('con rol %s llama a onSubmit con el payload correcto', async (rol) => {
     const onSubmit = vi.fn()
     const user = userEvent.setup()
     render(<UsuarioForm onSubmit={onSubmit} />)
@@ -39,7 +39,7 @@ describe('UsuarioForm', () => {
     await user.type(screen.getByLabelText(/^email$/i), 'juan@test.com')
     await user.type(screen.getByLabelText(/password temporal/i), 'password123')
     await user.click(screen.getByRole('combobox', { name: /^rol$/i }))
-    await user.click(await screen.findByRole('option', { name: 'Administrativo' }))
+    await user.click(await screen.findByRole('option', { name: rol }))
 
     await user.click(screen.getByRole('button', { name: /crear usuario/i }))
 
@@ -48,7 +48,7 @@ describe('UsuarioForm', () => {
         nombre: 'Juan Perez',
         email: 'juan@test.com',
         password: 'password123',
-        rol: 'Administrativo',
+        rol,
       },
       expect.anything(),
     )

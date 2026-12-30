@@ -84,7 +84,9 @@ en ese momento — no dejarlo para "despues". Ejemplos ya resueltos en este proy
   al recargar, sin necesidad de sincronizar contexto manualmente.
 
 - `logout()` avisa a la API y vacia la cache de TanStack Query (`onSesionCerrada`, conectado en `App.tsx`).
-- Las rutas solo para Admin van dentro de `RutaPorRol` en `AppRouter`. La autorizacion real es de la API.
+- Roles y permisos en `features/auth/lib/roles.ts` (`ROLES`, `puedeEscribir`): no comparar roles a mano para saber si se
+  puede editar.
+- Las rutas restringidas por rol van dentro de `RutaPorRol` en `AppRouter`. La autorizacion real es de la API.
 
 ## Queries que dejan auditoria
 

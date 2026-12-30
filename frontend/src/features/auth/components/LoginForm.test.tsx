@@ -98,6 +98,20 @@ describe('LoginForm', () => {
     expect(await screen.findByText('Pantalla busqueda profesionales')).toBeInTheDocument()
   })
 
+  test('login con rol Visor redirige a /profesionales', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { token: 'jwt-456', nombre: 'Juan', rol: 'Visor', expiraEn: '2026-07-03T00:00:00Z' },
+    })
+    const user = userEvent.setup()
+    renderFormConRutas()
+
+    await user.type(screen.getByLabelText(/email/i), 'juan@hospital.gob.ar')
+    await user.type(screen.getByLabelText(/contrasenia|contraseña|password/i), 'secreta123')
+    await user.click(screen.getByRole('button', { name: /ingresar/i }))
+
+    expect(await screen.findByText('Pantalla busqueda profesionales')).toBeInTheDocument()
+  })
+
   test('credenciales invalidas muestran mensaje de error del backend', async () => {
     vi.mocked(api.post).mockRejectedValueOnce({
       response: { status: 401, data: { type: 'Unauthorized', message: 'Credenciales invalidas' } },

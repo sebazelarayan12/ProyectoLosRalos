@@ -60,6 +60,8 @@ Nunca escribas tildes en ninguna palabra ni mensaje, sin importar el contexto.
 
 - `[ApiController]` + `[Route("api/v1/[controller]")]`
 - recibir y retornar DTOs — nunca entidades EF
+- Autorizar con `Permisos.Lectura`, `Permisos.Escritura` o `Permisos.Administracion` (`Api/Authorization`), nunca con roles
+  escritos a mano. `RolVisorTests` falla si un endpoint nuevo queda abierto al Visor sin declararlo
 - Sin logica de negocio en controllers — solo delegar al service
 - aceptar `CancellationToken ct` en cada action
 - `ConfigureAwait(false)` en cada `await`

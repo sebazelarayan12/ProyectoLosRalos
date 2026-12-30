@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { PantallaCargando } from '@/components/PantallaCargando'
 import { PrivateRoute } from '@/features/auth/components/PrivateRoute'
 import { RutaPorRol } from '@/features/auth/components/RutaPorRol'
+import { ROLES_ESCRITURA } from '@/features/auth/lib/roles'
 
 const LoginPage = lazy(() =>
   import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
@@ -49,9 +50,11 @@ export function AppRouter() {
         <Route element={<PrivateRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profesionales" element={<BusquedaProfesionalesPage />} />
-          <Route path="/profesionales/nuevo" element={<CrearProfesionalPage />} />
           <Route path="/profesionales/:id" element={<PerfilProfesionalPage />} />
-          <Route path="/profesionales/:id/editar" element={<EditarProfesionalPage />} />
+          <Route element={<RutaPorRol roles={ROLES_ESCRITURA} />}>
+            <Route path="/profesionales/nuevo" element={<CrearProfesionalPage />} />
+            <Route path="/profesionales/:id/editar" element={<EditarProfesionalPage />} />
+          </Route>
           <Route element={<RutaPorRol roles={['Admin']} />}>
             <Route path="/usuarios" element={<GestionUsuariosPage />} />
             <Route path="/usuarios/nuevo" element={<CrearUsuarioPage />} />

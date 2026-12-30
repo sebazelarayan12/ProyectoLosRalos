@@ -17,7 +17,7 @@ namespace LosRalos.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.29")
+                .HasAnnotation("ProductVersion", "8.0.34")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -381,7 +381,7 @@ namespace LosRalos.Infrastructure.Migrations
 
                     b.ToTable("usuarios", null, t =>
                         {
-                            t.HasCheckConstraint("chk_usuario_rol", "\"Rol\" IN ('Admin', 'Administrativo')");
+                            t.HasCheckConstraint("chk_usuario_rol", "\"Rol\" IN ('Admin', 'Administrativo', 'Visor')");
                         });
                 });
 

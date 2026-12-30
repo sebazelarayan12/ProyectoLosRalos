@@ -2,10 +2,11 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { api } from '@/lib/api'
 import { AUTH_TOKEN_KEY, AUTH_USUARIO_KEY } from '@/lib/authStorage'
 import { cerrarSesion } from '../api/cerrarSesion'
+import type { RolUsuario } from '../lib/roles'
 
 export type Usuario = {
   nombre: string
-  rol: 'Admin' | 'Administrativo'
+  rol: RolUsuario
 }
 
 type AuthContextValue = {

@@ -35,4 +35,15 @@ describe('AppLayout', () => {
 
     expect(await screen.findByText('Pantalla dashboard')).toBeInTheDocument()
   })
+
+  test.each([
+    ['Admin', 'Administrador'],
+    ['Administrativo', 'Administrativo'],
+    ['Visor', 'Visor'],
+  ])('con rol %s el encabezado muestra %s', (rol, etiqueta) => {
+    localStorage.setItem(AUTH_USUARIO_KEY, JSON.stringify({ nombre: 'Ana', rol }))
+    renderLayout()
+
+    expect(screen.getByText(etiqueta)).toBeInTheDocument()
+  })
 })

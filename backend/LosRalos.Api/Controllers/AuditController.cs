@@ -1,3 +1,4 @@
+using LosRalos.Api.Authorization;
 using LosRalos.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +7,7 @@ namespace LosRalos.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/audit")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = Permisos.Administracion)]
 public class AuditController(IAuditService service) : ControllerBase
 {
     [HttpGet]

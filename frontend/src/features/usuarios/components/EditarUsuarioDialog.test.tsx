@@ -67,6 +67,18 @@ describe('EditarUsuarioDialog', () => {
     expect(toast.success).toHaveBeenCalled()
   })
 
+  test('permite cambiar el rol a Visor', async () => {
+    vi.mocked(api.patch).mockResolvedValue({ data: { ...usuario, rol: 'Visor' } })
+    const user = userEvent.setup()
+    render(<EditarUsuarioDialog usuario={usuario} open={true} onOpenChange={vi.fn()} />, { wrapper })
+
+    await user.click(screen.getByRole('combobox', { name: /^rol$/i }))
+    await user.click(await screen.findByRole('option', { name: 'Visor' }))
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }))
+
+    expect(api.patch).toHaveBeenCalledWith('/usuarios/u1', expect.objectContaining({ rol: 'Visor' }))
+  })
+
   test('muestra un toast con el mensaje de error del backend si falla (ej: cambiar propio rol)', async () => {
     vi.mocked(api.patch).mockRejectedValue({
       response: { data: { message: 'No podes cambiar tu propio rol' } },

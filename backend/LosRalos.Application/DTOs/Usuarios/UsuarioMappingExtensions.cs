@@ -22,7 +22,7 @@ public static class UsuarioMappingExtensions
         Nombre = req.Nombre,
         Email = req.Email.NormalizarEmail(),
         PasswordHash = passwordHash,
-        Rol = req.Rol,
+        Rol = req.Rol!.Value,
         Activo = true,
         FechaCreacion = DateTime.UtcNow,
         FechaActualizacion = DateTime.UtcNow

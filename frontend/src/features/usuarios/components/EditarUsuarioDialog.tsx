@@ -11,13 +11,14 @@ import { SelectField } from '@/components/SelectField'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
 import { editarUsuario } from '../api/editarUsuario'
+import { ROLES } from '@/features/auth/lib/roles'
 import { OPCIONES_ROL } from '../lib/opcionesRol'
 import type { Usuario } from '../api/buscarUsuarios'
 
 const editarUsuarioSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido'),
   email: z.email('Email invalido'),
-  rol: z.enum(['Admin', 'Administrativo'], { message: 'Rol requerido' }),
+  rol: z.enum(ROLES, { message: 'Rol requerido' }),
 })
 
 type EditarUsuarioValues = z.infer<typeof editarUsuarioSchema>

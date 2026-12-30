@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldGroup, FieldLabel, FieldError } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/context/AuthContext'
+import type { RolUsuario } from '../lib/roles'
 import { api } from '@/lib/api'
 import { extraerMensajeError, extraerStatusError } from '@/lib/extraerMensajeError'
 
@@ -21,7 +22,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 type LoginResponse = {
   token: string
   nombre: string
-  rol: 'Admin' | 'Administrativo'
+  rol: RolUsuario
   expiraEn: string
 }
 
@@ -42,7 +43,7 @@ export function LoginForm() {
     try {
       const { data } = await api.post<LoginResponse>('/auth/login', values)
       login(data.token, { nombre: data.nombre, rol: data.rol })
-      navigate(data.rol === 'Administrativo' ? '/profesionales' : '/dashboard')
+      navigate(data.rol === 'Admin' ? '/dashboard' : '/profesionales')
     } catch (error) {
       setErrorApi(
         extraerStatusError(error) !== undefined

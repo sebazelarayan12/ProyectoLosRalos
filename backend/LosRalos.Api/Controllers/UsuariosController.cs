@@ -1,3 +1,4 @@
+using LosRalos.Api.Authorization;
 using LosRalos.Application.DTOs.Usuarios;
 using LosRalos.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ namespace LosRalos.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/usuarios")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = Permisos.Administracion)]
 public class UsuariosController(IUsuarioService service) : ApiControllerBase
 {
     [HttpGet]

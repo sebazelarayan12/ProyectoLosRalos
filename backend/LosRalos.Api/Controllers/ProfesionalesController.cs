@@ -1,4 +1,5 @@
 using System.Text.Json;
+using LosRalos.Api.Authorization;
 using LosRalos.Application.DTOs.Documentos;
 using LosRalos.Application.DTOs.Profesionales;
 using LosRalos.Application.Entities.Enums;
@@ -17,7 +18,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     private static readonly JsonSerializerOptions JsonSegmentos = new(JsonSerializerDefaults.Web);
 
     [HttpGet]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Lectura)]
     [ProducesResponseType(200)]
     public async Task<IActionResult> Search(
         [FromQuery] string? busqueda,
@@ -37,7 +38,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpGet("{id:guid}")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Lectura)]
     [ProducesResponseType(200)]
     [ProducesResponseType(404)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
@@ -48,7 +49,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(201)]
     [ProducesResponseType(400)]
     [ProducesResponseType(409)]
@@ -61,7 +62,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpPatch("{id:guid}")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(200)]
     [ProducesResponseType(400)]
     [ProducesResponseType(404)]
@@ -74,7 +75,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(204)]
     [ProducesResponseType(404)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
@@ -85,7 +86,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpPatch("{id:guid}/reactivar")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(204)]
     [ProducesResponseType(404)]
     public async Task<IActionResult> Reactivar(Guid id, CancellationToken ct)
@@ -96,7 +97,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpDelete("{id:guid}/definitivo")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(204)]
     [ProducesResponseType(400)]
     [ProducesResponseType(404)]
@@ -108,7 +109,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpPost("{id:guid}/documentos")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(201)]
     [ProducesResponseType(400)]
     [ProducesResponseType(404)]
@@ -126,7 +127,7 @@ public class ProfesionalesController(IProfesionalService service, IDocumentoServ
     }
 
     [HttpPost("{id:guid}/documentos/lote")]
-    [Authorize(Roles = "Admin,Administrativo")]
+    [Authorize(Roles = Permisos.Escritura)]
     [ProducesResponseType(201)]
     [ProducesResponseType(400)]
     [ProducesResponseType(404)]

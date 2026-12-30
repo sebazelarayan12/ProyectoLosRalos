@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios'
-import type { RolUsuario, Usuario } from './buscarUsuarios'
+import type { RolUsuario } from '@/features/auth/lib/roles'
+import type { Usuario } from './buscarUsuarios'
 
 export type CrearUsuarioPayload = {
   nombre: string

@@ -1,7 +1,7 @@
 import type { AxiosInstance } from 'axios'
 import type { PaginatedResponse } from '@/lib/apiTypes'
+import type { RolUsuario } from '@/features/auth/lib/roles'
 
-export type RolUsuario = 'Admin' | 'Administrativo'
 
 export type Usuario = {
   id: string

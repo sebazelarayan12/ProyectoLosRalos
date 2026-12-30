@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { extraerStatusError } from '@/lib/extraerMensajeError'
 import { useAuth } from '@/features/auth/context/AuthContext'
+import { puedeEscribir } from '@/features/auth/lib/roles'
 import { useProfesionalDetalle } from '../hooks/useProfesionalDetalle'
 import { PerfilTopbar } from '../components/PerfilTopbar'
 import { DatosProfesional } from '../components/DatosProfesional'
@@ -26,7 +27,7 @@ export function PerfilProfesionalPage() {
   const { data: profesional, isLoading, error } = useProfesionalDetalle(id!)
   const [documentoVisor, setDocumentoVisor] = useState<DocumentoResumen | null>(null)
   const [modalLegajoAbierto, setModalLegajoAbierto] = useState(false)
-  const puedeEscribir = usuario?.rol === 'Admin' || usuario?.rol === 'Administrativo'
+  const conEscritura = puedeEscribir(usuario?.rol)
   const invalidarProfesional = () => queryClient.invalidateQueries({ queryKey: ['profesional', id] })
 
   if (isLoading) {
@@ -52,7 +53,7 @@ export function PerfilProfesionalPage() {
         apellido={profesional.apellido}
         nombre={profesional.nombre}
         nroExpediente={profesional.nroExpediente}
-        puedeEscribir={puedeEscribir}
+        puedeEscribir={conEscritura}
         onEditar={() => navigate(`/profesionales/${id}/editar`)}
         tipo={profesional.tipo}
         activo={profesional.activo}
@@ -61,7 +62,7 @@ export function PerfilProfesionalPage() {
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-6">
         <DatosProfesional profesional={profesional} />
         <div className="flex flex-col gap-4">
-          {puedeEscribir ? (
+          {conEscritura ? (
             <>
               <SubirDocumentoDropzone profesionalId={id!} onSubido={invalidarProfesional} />
               <Button type="button" variant="outline" onClick={() => setModalLegajoAbierto(true)}>
@@ -80,7 +81,7 @@ export function PerfilProfesionalPage() {
         onOpenChange={(open) => {
           if (!open) setDocumentoVisor(null)
         }}
-        puedeEscribir={puedeEscribir}
+        puedeEscribir={conEscritura}
         onEliminado={invalidarProfesional}
       />
 

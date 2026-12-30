@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/context/AuthContext'
+import { puedeEscribir } from '@/features/auth/lib/roles'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useProfesionales } from '../hooks/useProfesionales'
 import { TablaResultados } from '../components/TablaResultados'
@@ -72,7 +73,7 @@ export function BusquedaProfesionalesPage() {
         <div className="flex flex-wrap items-end gap-2">
           <FiltrosProfesionales filtros={filtros} onFiltrosChange={handleFiltrosChange} />
           <OrdenarProfesionales ordenarPor={ordenarPor} onOrdenarPorChange={handleOrdenarPorChange} />
-          {usuario?.rol === 'Admin' || usuario?.rol === 'Administrativo' ? (
+          {puedeEscribir(usuario?.rol) ? (
             <Button onClick={() => navigate('/profesionales/nuevo')}>
               <Plus />
               Nuevo profesional

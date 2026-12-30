@@ -64,7 +64,7 @@ function mockearGetProfesional() {
   })
 }
 
-function setUsuario(rol: 'Admin' | 'Administrativo') {
+function setUsuario(rol: 'Admin' | 'Administrativo' | 'Visor') {
   localStorage.setItem('auth_token', 'fake-token')
   localStorage.setItem('auth_usuario', JSON.stringify({ nombre: 'Ana', rol }))
 }
@@ -164,6 +164,26 @@ describe('PerfilProfesionalPage', () => {
     await user.click(await screen.findByRole('button', { name: /DNI/i }))
 
     expect(await screen.findByRole('button', { name: /eliminar/i })).toBeInTheDocument()
+  })
+
+  test('visor abre y descarga documentos, sin ninguna accion de edicion', async () => {
+    setUsuario('Visor')
+    vi.mocked(api.get).mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.includes('/file') ? new Blob(['x'], { type: 'image/jpeg' }) : profesionalDetalle,
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /DNI/i }))
+
+    expect(await screen.findByRole('link', { name: /descargar/i })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /editar|eliminar|desactivar|subir/i, hidden: true }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/tipo de documento/i)).not.toBeInTheDocument()
+    expect(api.get).not.toHaveBeenCalledWith('/tipos-documento')
   })
 
   test('muestra mensaje de no encontrado en 404', async () => {

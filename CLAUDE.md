@@ -146,8 +146,9 @@ backend/LosRalos.Infrastructure ← EF Core, repositorios, file storage
 
 | Rol | Permisos |
 |-----|----------|
-| `admin` | CRUD completo: profesionales, documentos, usuarios |
-| `visor` | Solo lectura (GET) |
+| `admin` | CRUD completo: profesionales, documentos, usuarios, y auditoria |
+| `administrativo` | CRUD de profesionales y documentos |
+| `visor` | Solo consulta: busca, abre legajos y ve o descarga documentos |
 
 ## PKs: GUID (no enteros secuenciales)
 

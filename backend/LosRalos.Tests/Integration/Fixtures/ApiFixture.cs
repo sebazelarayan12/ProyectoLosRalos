@@ -27,6 +27,7 @@ public sealed class ApiFixture : IAsyncLifetime
 
     private readonly BaseDeDatosDePrueba _postgres = new();
     private int _secuencia = 10_000_000;
+    private Task<HttpClient>? _visor;
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
     public HttpClient Admin { get; private set; } = null!;
@@ -90,6 +91,20 @@ public sealed class ApiFixture : IAsyncLifetime
         FechaCreacion = DateTime.UtcNow,
         FechaActualizacion = DateTime.UtcNow
     };
+
+    /// <summary>Se crea recien al pedirlo: el login admite 5 intentos por minuto y la mayoria de los tests no lo usa.</summary>
+    public Task<HttpClient> VisorAsync() => _visor ??= CrearVisorAsync();
+
+    private async Task<HttpClient> CrearVisorAsync()
+    {
+        const string email = "visor@test.com";
+        await EnDbAsync(async db =>
+        {
+            db.Usuarios.Add(CrearUsuario(Guid.NewGuid(), "Visor Test", email, RolUsuario.Visor));
+            await db.SaveChangesAsync();
+        });
+        return await LoginAsync(email);
+    }
 
     public async Task<HttpClient> LoginAsync(string email)
     {

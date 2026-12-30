@@ -37,7 +37,7 @@ function mockApiGet(respuestaProfesionales: unknown) {
   })
 }
 
-function setUsuario(rol: 'Admin' | 'Administrativo') {
+function setUsuario(rol: 'Admin' | 'Administrativo' | 'Visor') {
   localStorage.setItem('auth_token', 'fake-token')
   localStorage.setItem('auth_usuario', JSON.stringify({ nombre: 'Ana', rol }))
 }
@@ -100,6 +100,16 @@ describe('BusquedaProfesionalesPage', () => {
     await screen.findByText('Perez, Ana')
 
     expect(screen.getByRole('button', { name: /nuevo profesional/i })).toBeInTheDocument()
+  })
+
+  test('visor ve los resultados pero no el boton Nuevo profesional', async () => {
+    setUsuario('Visor')
+    mockApiGet(respuestaConResultados)
+    renderPage()
+    await screen.findByText('Perez, Ana')
+
+    expect(screen.getByRole('button', { name: /ver legajo/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /nuevo profesional/i })).not.toBeInTheDocument()
   })
 
   test('escribir en el buscador filtra por apellido o expediente tras el debounce', async () => {
