@@ -1,11 +1,8 @@
 import { Suspense } from 'react'
 import { Outlet, Link } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { BotonInstalarApp } from '@/components/BotonInstalarApp'
-import { BotonTema } from '@/components/BotonTema'
 import { PantallaCargando } from '@/components/PantallaCargando'
 import { useAuth } from '@/features/auth/context/AuthContext'
+import { MenuCuenta } from '@/components/MenuCuenta'
 
 function iniciales(nombre: string) {
   return nombre
@@ -18,6 +15,7 @@ function iniciales(nombre: string) {
 
 export function AppLayout() {
   const { usuario, logout } = useAuth()
+  const etiquetaRol = usuario?.rol === 'Admin' ? 'Administrador' : (usuario?.rol ?? '')
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -32,23 +30,12 @@ export function AppLayout() {
           </div>
         </Link>
         {usuario ? (
-          <div className="flex items-center gap-2.5">
-            <div className="hidden flex-col text-right leading-[1.1] sm:flex">
-              <span className="text-[12.5px] font-semibold">{usuario.nombre}</span>
-              <span className="text-[11px] text-muted-foreground">
-                {usuario.rol === 'Admin' ? 'Administrador' : usuario.rol}
-              </span>
-            </div>
-            <div className="flex size-7 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">
-              {iniciales(usuario.nombre)}
-            </div>
-            <BotonInstalarApp compacto />
-            <BotonTema />
-            <Button variant="ghost" size="sm" onClick={logout} aria-label="Cerrar sesion">
-              <LogOut />
-              <span className="hidden sm:inline">Salir</span>
-            </Button>
-          </div>
+          <MenuCuenta
+            nombre={usuario.nombre}
+            rol={etiquetaRol}
+            iniciales={iniciales(usuario.nombre)}
+            onCerrarSesion={logout}
+          />
         ) : null}
       </header>
       <main className="flex-1">
