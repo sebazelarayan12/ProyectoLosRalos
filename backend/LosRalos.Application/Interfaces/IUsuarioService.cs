@@ -7,7 +7,7 @@ public interface IUsuarioService
 {
     Task<PaginatedResponse<UsuarioResponse>> SearchAsync(string? cursor, int porPagina, CancellationToken ct);
 
-    Task<UsuarioResponse> CreateAsync(
+    Task<UsuarioCreadoResponse> CreateAsync(
         UsuarioRequest request, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default);
 
     Task<UsuarioResponse> UpdateAsync(
@@ -17,6 +17,6 @@ public interface IUsuarioService
 
     Task DesactivarAsync(Guid id, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default);
 
-    Task ResetPasswordAsync(
-        Guid id, ResetPasswordRequest request, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default);
+    Task<PasswordTemporalResponse> ResetPasswordAsync(
+        Guid id, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default);
 }

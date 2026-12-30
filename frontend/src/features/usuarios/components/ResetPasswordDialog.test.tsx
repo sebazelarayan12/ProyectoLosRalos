@@ -41,32 +41,37 @@ describe('ResetPasswordDialog', () => {
     expect(screen.queryByText(/resetear password/i)).not.toBeInTheDocument()
   })
 
-  test('password invalida muestra error de validacion y no llama al backend', async () => {
-    const user = userEvent.setup()
-    render(<ResetPasswordDialog usuario={usuario} open={true} onOpenChange={vi.fn()} />, { wrapper })
-
-    await user.type(screen.getByLabelText(/nueva password temporal/i), 'corta')
-    await user.click(screen.getByRole('button', { name: /^resetear password$/i }))
-
-    expect(await screen.findByText(/minimo 8 caracteres/i)).toBeInTheDocument()
-    expect(api.post).not.toHaveBeenCalled()
-  })
-
-  test('con password valida, llama a POST reset-password y cierra el dialog', async () => {
-    vi.mocked(api.post).mockResolvedValue({ data: undefined })
+  test('resetea y muestra la password temporal hasta que se cierra', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { passwordTemporal: 'Temporal2345' } })
     const onOpenChange = vi.fn()
     const user = userEvent.setup()
     render(<ResetPasswordDialog usuario={usuario} open={true} onOpenChange={onOpenChange} />, { wrapper })
 
-    await user.type(screen.getByLabelText(/nueva password temporal/i), 'nuevaPassword1')
     await user.click(screen.getByRole('button', { name: /^resetear password$/i }))
 
-    expect(api.post).toHaveBeenCalledWith('/usuarios/u1/reset-password', {
-      nuevaPassword: 'nuevaPassword1',
-    })
-    await screen.findByRole('button', { name: /^resetear password$/i })
+    expect(await screen.findByText('Temporal2345')).toBeInTheDocument()
+    expect(api.post).toHaveBeenCalledWith('/usuarios/u1/reset-password')
+    expect(screen.queryByRole('button', { name: /^resetear password$/i })).not.toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /copiar/i }))
+    expect(await navigator.clipboard.readText()).toBe('Temporal2345')
+
+    await user.click(screen.getByRole('button', { name: /listo/i }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
-    expect(toast.success).toHaveBeenCalled()
+  })
+
+  test('la password de una persona no aparece al abrir el dialog de otra', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { passwordTemporal: 'Temporal2345' } })
+    const user = userEvent.setup()
+    const { rerender } = render(<ResetPasswordDialog usuario={usuario} open={true} onOpenChange={vi.fn()} />, { wrapper })
+    await user.click(screen.getByRole('button', { name: /^resetear password$/i }))
+    await user.click(await screen.findByRole('button', { name: /listo/i }))
+
+    rerender(<ResetPasswordDialog usuario={{ ...usuario, id: 'u2', nombre: 'Otra' }} open={true} onOpenChange={vi.fn()} />)
+
+    expect(await screen.findByRole('button', { name: /^resetear password$/i })).toBeInTheDocument()
+    expect(screen.queryByText('Temporal2345')).not.toBeInTheDocument()
   })
 
   test('si falla, muestra un toast de error y no cierra el dialog', async () => {
@@ -75,7 +80,6 @@ describe('ResetPasswordDialog', () => {
     const user = userEvent.setup()
     render(<ResetPasswordDialog usuario={usuario} open={true} onOpenChange={onOpenChange} />, { wrapper })
 
-    await user.type(screen.getByLabelText(/nueva password temporal/i), 'nuevaPassword1')
     await user.click(screen.getByRole('button', { name: /^resetear password$/i }))
 
     await screen.findByRole('button', { name: /^resetear password$/i })

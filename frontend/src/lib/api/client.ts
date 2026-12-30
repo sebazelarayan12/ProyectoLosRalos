@@ -3,11 +3,12 @@ import axios, { type AxiosInstance } from 'axios'
 type CreateApiClientOptions = {
   getToken: () => string | null
   onUnauthorized: () => void
+  onPasswordTemporal: () => void
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
-export function createApiClient({ getToken, onUnauthorized }: CreateApiClientOptions): AxiosInstance {
+export function createApiClient({ getToken, onUnauthorized, onPasswordTemporal }: CreateApiClientOptions): AxiosInstance {
   const client = axios.create({ baseURL: API_BASE_URL })
 
   client.interceptors.request.use((config) => {
@@ -27,6 +28,9 @@ export function createApiClient({ getToken, onUnauthorized }: CreateApiClientOpt
       const esDeEstaSesion = !token || enviado === `Bearer ${token}`
       if (error.response?.status === 401 && esDeEstaSesion) {
         onUnauthorized()
+      }
+      if (error.response?.data?.type === 'PasswordChangeRequired' && esDeEstaSesion) {
+        onPasswordTemporal()
       }
       return Promise.reject(error)
     },

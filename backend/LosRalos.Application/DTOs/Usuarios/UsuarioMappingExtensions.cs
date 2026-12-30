@@ -16,12 +16,25 @@ public static class UsuarioMappingExtensions
         FechaCreacion = u.FechaCreacion
     };
 
+    public static UsuarioCreadoResponse ToCreadoResponse(this Usuario u, string passwordTemporal) => new()
+    {
+        Id = u.Id,
+        Nombre = u.Nombre,
+        Email = u.Email,
+        Rol = u.Rol.ToString(),
+        Activo = u.Activo,
+        UltimoAcceso = u.UltimoAcceso,
+        FechaCreacion = u.FechaCreacion,
+        PasswordTemporal = passwordTemporal
+    };
+
     public static Usuario ToEntity(this UsuarioRequest req, string passwordHash) => new()
     {
         Id = Guid.NewGuid(),
         Nombre = req.Nombre,
         Email = req.Email.NormalizarEmail(),
         PasswordHash = passwordHash,
+        DebeCambiarPassword = true,
         Rol = req.Rol!.Value,
         Activo = true,
         FechaCreacion = DateTime.UtcNow,

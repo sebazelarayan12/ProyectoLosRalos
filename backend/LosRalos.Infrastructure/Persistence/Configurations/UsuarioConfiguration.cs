@@ -22,6 +22,8 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.Nombre).IsRequired().HasMaxLength(100);
         builder.Property(u => u.Email).IsRequired().HasMaxLength(150);
         builder.Property(u => u.PasswordHash).IsRequired();
+        // Default en la base: los usuarios que ya existian no quedan obligados a cambiarla.
+        builder.Property(u => u.DebeCambiarPassword).IsRequired().HasDefaultValue(false);
         builder.Property(u => u.Activo).IsRequired();
         builder.Property(u => u.FechaCreacion).IsRequired();
         builder.Property(u => u.FechaActualizacion).IsRequired();

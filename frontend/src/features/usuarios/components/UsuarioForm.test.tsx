@@ -15,7 +15,6 @@ describe('UsuarioForm', () => {
 
     expect(await screen.findByText(/nombre requerido/i)).toBeInTheDocument()
     expect(await screen.findByText(/email invalido/i)).toBeInTheDocument()
-    expect(await screen.findByText(/minimo 8 caracteres/i)).toBeInTheDocument()
     expect(await screen.findByText(/rol requerido/i)).toBeInTheDocument()
   })
 
@@ -37,7 +36,6 @@ describe('UsuarioForm', () => {
 
     await user.type(screen.getByLabelText(/^nombre$/i), 'Juan Perez')
     await user.type(screen.getByLabelText(/^email$/i), 'juan@test.com')
-    await user.type(screen.getByLabelText(/password temporal/i), 'password123')
     await user.click(screen.getByRole('combobox', { name: /^rol$/i }))
     await user.click(await screen.findByRole('option', { name: rol }))
 
@@ -47,20 +45,9 @@ describe('UsuarioForm', () => {
       {
         nombre: 'Juan Perez',
         email: 'juan@test.com',
-        password: 'password123',
         rol,
       },
       expect.anything(),
     )
-  })
-
-  test('password sin numero muestra error de validacion', async () => {
-    const user = userEvent.setup()
-    render(<UsuarioForm onSubmit={vi.fn()} />)
-
-    await user.type(screen.getByLabelText(/password temporal/i), 'passwordsinnumero')
-    await user.click(screen.getByRole('button', { name: /crear usuario/i }))
-
-    expect(await screen.findByText(/minimo 8 caracteres/i)).toBeInTheDocument()
   })
 })

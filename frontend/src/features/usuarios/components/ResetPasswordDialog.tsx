@@ -1,24 +1,12 @@
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { FieldGroup } from '@/components/ui/field'
-import { CampoTexto } from '@/components/CampoTexto'
 import { api } from '@/lib/api'
 import { extraerMensajeError } from '@/lib/extraerMensajeError'
 import { resetearPassword } from '../api/resetearPassword'
+import { PasswordTemporal } from './PasswordTemporal'
 import type { Usuario } from '../api/buscarUsuarios'
-
-const resetPasswordSchema = z.object({
-  nuevaPassword: z
-    .string()
-    .regex(/^(?=.*\d).{8,}$/, 'Minimo 8 caracteres y al menos 1 numero'),
-})
-
-type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
 
 type ResetPasswordDialogProps = {
   usuario: Usuario | null
@@ -27,24 +15,11 @@ type ResetPasswordDialogProps = {
 }
 
 export function ResetPasswordDialog({ usuario, open, onOpenChange }: ResetPasswordDialogProps) {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<ResetPasswordValues>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { nuevaPassword: '' },
-  })
+  const queryClient = useQueryClient()
 
   const mutation = useMutation({
-    mutationFn: (values: ResetPasswordValues) =>
-      resetearPassword(api, usuario!.id, values.nuevaPassword),
-    onSuccess: () => {
-      reset()
-      onOpenChange(false)
-      toast.success('Password reseteada correctamente')
-    },
+    mutationFn: (id: string) => resetearPassword(api, id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['usuarios'] }),
     onError: (error) => {
       toast.error(extraerMensajeError(error, 'No se pudo resetear la password'))
     },
@@ -52,36 +27,38 @@ export function ResetPasswordDialog({ usuario, open, onOpenChange }: ResetPasswo
 
   if (!usuario) return null
 
+  const cerrar = () => {
+    // Sin esto, la password de una persona apareceria al abrir el dialog de otra.
+    mutation.reset()
+    onOpenChange(false)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={cerrar}>
+      <DialogContent aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Resetear contraseña</DialogTitle>
           <p className="text-xs text-muted-foreground">
             {usuario.nombre} - {usuario.email}
           </p>
         </DialogHeader>
-        <form onSubmit={handleSubmit((values) => mutation.mutate(values))} noValidate>
-          <FieldGroup>
-            <p className="rounded-lg border bg-muted p-3 text-sm leading-relaxed">
-              Se va a asignar una <strong className="font-semibold">nueva contraseña temporal</strong> a{' '}
-              {usuario.nombre}. Debera cambiarla en su proximo inicio de sesion.
-            </p>
-            <CampoTexto
-              id="nuevaPassword"
-              label="Nueva password temporal"
-              type="text"
-              error={errors.nuevaPassword?.message}
-              {...register('nuevaPassword')}
-            />
-          </FieldGroup>
-
-          <DialogFooter className="mt-4">
-            <Button type="submit" disabled={mutation.isPending}>
+        {mutation.data ? (
+          <PasswordTemporal nombre={usuario.nombre} password={mutation.data} />
+        ) : (
+          <p className="rounded-lg border bg-muted p-3 text-sm leading-relaxed">
+            Se va a generar una <strong className="font-semibold">contraseña temporal</strong> para {usuario.nombre}.
+            La actual deja de servir y va a tener que elegir una nueva al entrar.
+          </p>
+        )}
+        <DialogFooter>
+          {mutation.data ? (
+            <Button onClick={cerrar}>Listo</Button>
+          ) : (
+            <Button onClick={() => mutation.mutate(usuario.id)} disabled={mutation.isPending}>
               Resetear password
             </Button>
-          </DialogFooter>
-        </form>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

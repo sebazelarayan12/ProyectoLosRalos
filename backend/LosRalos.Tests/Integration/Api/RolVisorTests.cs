@@ -98,7 +98,7 @@ public class RolVisorTests(ApiFixture api) : IClassFixture<ApiFixture>
             .Select(a => $"{a.ControllerName}.{a.ActionName}");
 
         habilitados.Should().BeEquivalentTo(
-            "Auth.Login", "Auth.Logout", "Profesionales.Search", "Profesionales.GetById",
+            "Auth.Login", "Auth.Logout", "Auth.CambiarPassword", "Profesionales.Search", "Profesionales.GetById",
             "Documentos.GetFile", "AreasOperativas.List");
     }
 
@@ -106,7 +106,7 @@ public class RolVisorTests(ApiFixture api) : IClassFixture<ApiFixture>
     public async Task CrearUsuario_ConRolVisor_LoGuarda()
     {
         var resp = await api.Admin.PostAsJsonAsync("/api/v1/usuarios",
-            new { nombre = "Nuevo Visor", email = "nuevo.visor@test.com", password = "Test1234", rol = "Visor" });
+            new { nombre = "Nuevo Visor", email = "nuevo.visor@test.com", rol = "Visor" });
 
         resp.StatusCode.Should().Be(HttpStatusCode.Created);
         (await api.EnDbAsync(db => db.Usuarios.SingleAsync(u => u.Email == "nuevo.visor@test.com")))
@@ -117,7 +117,7 @@ public class RolVisorTests(ApiFixture api) : IClassFixture<ApiFixture>
     public async Task CrearUsuario_SinRol_Devuelve400YNoCreaUnAdmin()
     {
         var resp = await api.Admin.PostAsJsonAsync("/api/v1/usuarios",
-            new { nombre = "Sin Rol", email = "sin.rol@test.com", password = "Test1234" });
+            new { nombre = "Sin Rol", email = "sin.rol@test.com" });
 
         resp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await api.EnDbAsync(db => db.Usuarios.AnyAsync(u => u.Email == "sin.rol@test.com"))).Should().BeFalse();

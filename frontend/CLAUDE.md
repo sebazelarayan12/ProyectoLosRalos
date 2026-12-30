@@ -64,7 +64,8 @@ Utilidad generica reutilizable entre features (ej: useDebounce)?
 Antes de dar un paso por completado, revisar si quedo JSX o logica casi identica repetida en 2+
 archivos (mismo Field+Select, mismo bloque de validacion, mismas keys de localStorage) y extraerla
 en ese momento — no dejarlo para "despues". Ejemplos ya resueltos en este proyecto:
-- `SelectField` y `CampoTexto` (`src/components/`) — label + control + error. `CampoTexto` recibe `register`.
+- `SelectField` y `CampoTexto` (`src/components/`) — label + control + error. `CampoTexto` recibe `register`. `CampoPassword` suma el
+  boton para ver la clave. `ConfirmarAccionDialog` con `peligrosa` para lo que no se puede deshacer.
 - `ListadoPaginado` + `useCursorPagination` — cargando, error con reintento, vacio y paginacion de un listado.
 - `ConfirmarAccionDialog` — confirmacion que queda abierta si la accion falla y se bloquea mientras corre.
 - `EncabezadoTabla`, `EstadoVacio`, `EstadoBadge`, `FondoPunteado` — piezas visuales comunes.
@@ -84,6 +85,8 @@ en ese momento — no dejarlo para "despues". Ejemplos ya resueltos en este proy
   al recargar, sin necesidad de sincronizar contexto manualmente.
 
 - `logout()` avisa a la API y vacia la cache de TanStack Query (`onSesionCerrada`, conectado en `App.tsx`).
+- Password temporal: `PrivateRoute` lleva a `/cambiar-password`. Los requisitos estan en `requisitosPassword.ts` y tienen
+  que coincidir con `CambiarPasswordRequest` de la API.
 - Roles y permisos en `features/auth/lib/roles.ts` (`ROLES`, `puedeEscribir`): no comparar roles a mano para saber si se
   puede editar.
 - Las rutas restringidas por rol van dentro de `RutaPorRol` en `AppRouter`. La autorizacion real es de la API.

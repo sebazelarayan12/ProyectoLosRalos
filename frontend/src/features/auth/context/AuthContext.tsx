@@ -7,6 +7,8 @@ import type { RolUsuario } from '../lib/roles'
 export type Usuario = {
   nombre: string
   rol: RolUsuario
+  /** Entro con una password temporal: PrivateRoute lo lleva a elegir la suya. */
+  debeCambiarPassword?: boolean
 }
 
 type AuthContextValue = {
@@ -14,6 +16,7 @@ type AuthContextValue = {
   usuario: Usuario | null
   login: (token: string, usuario: Usuario) => void
   logout: () => void
+  passwordCambiada: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -54,9 +57,16 @@ export function AuthProvider({ children, onSesionCerrada }: AuthProviderProps) {
     onSesionCerrada?.()
   }, [token, onSesionCerrada])
 
+  const passwordCambiada = useCallback(() => {
+    if (!usuario) return
+    const actualizado = { ...usuario, debeCambiarPassword: false }
+    localStorage.setItem(AUTH_USUARIO_KEY, JSON.stringify(actualizado))
+    setUsuario(actualizado)
+  }, [usuario])
+
   const value = useMemo(
-    () => ({ token, usuario, login, logout }),
-    [token, usuario, login, logout],
+    () => ({ token, usuario, login, logout, passwordCambiada }),
+    [token, usuario, login, logout, passwordCambiada],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

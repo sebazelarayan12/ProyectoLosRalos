@@ -5,10 +5,12 @@ import type { Usuario } from './buscarUsuarios'
 export type CrearUsuarioPayload = {
   nombre: string
   email: string
-  password: string
   rol: RolUsuario
 }
 
-export function crearUsuario(client: AxiosInstance, payload: CrearUsuarioPayload): Promise<Usuario> {
-  return client.post<Usuario>('/usuarios', payload).then((res) => res.data)
+/** La password temporal viene solo en esta respuesta: despues no se puede volver a consultar. */
+export type UsuarioCreado = Usuario & { passwordTemporal: string }
+
+export function crearUsuario(client: AxiosInstance, payload: CrearUsuarioPayload): Promise<UsuarioCreado> {
+  return client.post<UsuarioCreado>('/usuarios', payload).then((res) => res.data)
 }

@@ -51,8 +51,31 @@ public class AuthService(
             Token = token,
             Rol = usuario.Rol.ToString(),
             Nombre = usuario.Nombre,
-            ExpiraEn = expiraEn
+            ExpiraEn = expiraEn,
+            DebeCambiarPassword = usuario.DebeCambiarPassword
         };
+    }
+
+    public async Task CambiarPasswordAsync(
+        CambiarPasswordRequest request, Guid userId, string nombreUsuario, string? ipOrigen, CancellationToken ct = default)
+    {
+        var usuario = await usuarioRepo.GetByIdAsync(userId, ct).ConfigureAwait(false)
+            ?? throw new NotFoundException("Usuario no encontrado");
+
+        if (!passwordHasher.Verify(request.PasswordActual, usuario.PasswordHash))
+            throw new AppValidationException("passwordActual", "La contrasenia actual no es correcta");
+
+        if (request.PasswordNueva == request.PasswordActual)
+            throw new AppValidationException("passwordNueva", "La contrasenia nueva tiene que ser distinta de la actual");
+
+        usuario.PasswordHash = passwordHasher.Hash(request.PasswordNueva);
+        usuario.DebeCambiarPassword = false;
+        await usuarioRepo.UpdateAsync(usuario, ct).ConfigureAwait(false);
+
+        await auditRepo.RegistrarAsync(
+            AccionAudit.CambiarPassword, userId, nombreUsuario, ipOrigen, ct: ct).ConfigureAwait(false);
+
+        logger.LogInformation("Password cambiada por el usuario {UsuarioId}", userId);
     }
 
     public async Task LogoutAsync(Guid userId, string nombreUsuario, string? ipOrigen, CancellationToken ct = default)

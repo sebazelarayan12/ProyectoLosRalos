@@ -4,9 +4,13 @@ import { PantallaCargando } from '@/components/PantallaCargando'
 import { PrivateRoute } from '@/features/auth/components/PrivateRoute'
 import { RutaPorRol } from '@/features/auth/components/RutaPorRol'
 import { ROLES_ESCRITURA } from '@/features/auth/lib/roles'
+import { RUTA_CAMBIAR_PASSWORD } from '@/lib/authStorage'
 
 const LoginPage = lazy(() =>
   import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const CambiarPasswordPage = lazy(() =>
+  import('@/features/auth/pages/CambiarPasswordPage').then((m) => ({ default: m.CambiarPasswordPage })),
 )
 const DashboardPage = lazy(() =>
   import('@/features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
@@ -49,6 +53,7 @@ export function AppRouter() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<PrivateRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path={RUTA_CAMBIAR_PASSWORD} element={<CambiarPasswordPage />} />
           <Route path="/profesionales" element={<BusquedaProfesionalesPage />} />
           <Route path="/profesionales/:id" element={<PerfilProfesionalPage />} />
           <Route element={<RutaPorRol roles={ROLES_ESCRITURA} />}>

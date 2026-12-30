@@ -4,7 +4,7 @@ import { createApiClient } from '@/lib/api/client'
 import { buscarAuditoria } from './buscarAuditoria'
 
 function buildClient() {
-  const client = createApiClient({ getToken: () => null, onUnauthorized: () => {} })
+  const client = createApiClient({ getToken: () => null, onUnauthorized: () => {}, onPasswordTemporal: () => {} })
   const mock = new MockAdapter(client)
   return { client, mock }
 }

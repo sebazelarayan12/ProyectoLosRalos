@@ -29,14 +29,14 @@ public class UsuarioService(
         };
     }
 
-    public async Task<UsuarioResponse> CreateAsync(
+    public async Task<UsuarioCreadoResponse> CreateAsync(
         UsuarioRequest request, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default)
     {
         if (await repo.ExistsEmailAsync(request.Email, null, ct).ConfigureAwait(false))
             throw new ConflictException("El email ya existe en el sistema");
 
-        var passwordHash = passwordHasher.Hash(request.Password);
-        var usuario = request.ToEntity(passwordHash);
+        var passwordTemporal = PasswordTemporal.Generar();
+        var usuario = request.ToEntity(passwordHasher.Hash(passwordTemporal));
 
         await repo.AddAsync(usuario, ct).ConfigureAwait(false);
 
@@ -45,7 +45,7 @@ public class UsuarioService(
 
         logger.LogInformation("Usuario {UsuarioId} creado por {AdminId}", usuario.Id, adminId);
 
-        return usuario.ToResponse();
+        return usuario.ToCreadoResponse(passwordTemporal);
     }
 
     public async Task<UsuarioResponse> UpdateAsync(
@@ -130,18 +130,22 @@ public class UsuarioService(
         logger.LogInformation("Usuario {UsuarioId} desactivado por {AdminId}", id, adminId);
     }
 
-    public async Task ResetPasswordAsync(
-        Guid id, ResetPasswordRequest request, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default)
+    public async Task<PasswordTemporalResponse> ResetPasswordAsync(
+        Guid id, Guid adminId, string adminNombre, string? ip, CancellationToken ct = default)
     {
         var usuario = await repo.GetByIdAsync(id, ct).ConfigureAwait(false)
             ?? throw new NotFoundException("Usuario no encontrado");
 
-        usuario.PasswordHash = passwordHasher.Hash(request.NuevaPassword);
+        var passwordTemporal = PasswordTemporal.Generar();
+        usuario.PasswordHash = passwordHasher.Hash(passwordTemporal);
+        usuario.DebeCambiarPassword = true;
         await repo.UpdateAsync(usuario, ct).ConfigureAwait(false);
 
         await auditRepo.RegistrarAsync(
             AccionAudit.ResetearPassword, adminId, adminNombre, ip, detalle: usuario.Id.ToString(), ct: ct).ConfigureAwait(false);
 
         logger.LogInformation("Password reseteada para usuario {UsuarioId} por {AdminId}", id, adminId);
+
+        return new PasswordTemporalResponse { PasswordTemporal = passwordTemporal };
     }
 }

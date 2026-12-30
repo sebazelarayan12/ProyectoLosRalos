@@ -349,6 +349,12 @@ como `LoginRateLimit` (5 intentos por IP) y `GlobalLimiter`.
 El rate limiter va despues de `UseAuthentication`: antes, el usuario todavia no existe y el limite por usuario
 cae siempre a la IP.
 
+### Password temporal
+
+El alta y el reset generan la password (`PasswordTemporal.Generar`) y la devuelven una sola vez; nunca loguearla. Mientras
+`DebeCambiarPassword` sea true, `ActiveUserMiddleware` rechaza todo endpoint sin `[PermitidoConPasswordTemporal]`.
+Una password actual incorrecta responde 400 y no 401: la web cierra la sesion con cualquier 401.
+
 ### `Audit:HmacKey` — fail-fast en startup
 
 `Jwt:Secret` necesita al menos 32 bytes. Igual que el, si `Audit:HmacKey` esta vacio el arranque falla (guard en `Program.cs`).

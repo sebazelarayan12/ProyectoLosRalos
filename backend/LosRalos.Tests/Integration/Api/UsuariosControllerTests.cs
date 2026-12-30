@@ -123,7 +123,6 @@ public class UsuariosControllerTests : IAsyncLifetime
         {
             Nombre = "Usuario Nuevo",
             Email = email,
-            Password = "password123",
             Rol = rol
         };
 
@@ -184,28 +183,6 @@ public class UsuariosControllerTests : IAsyncLifetime
         resp.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
-    [Fact]
-    public async Task Create_PasswordSinNumero_Retorna400()
-    {
-        var req = BuildRequest(email: "sinpass@test.com");
-        req.Password = "passwordsinnumero";
-
-        var resp = await _adminClient.PostAsJsonAsync("/api/v1/usuarios", req);
-
-        resp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    [Fact]
-    public async Task Create_PasswordCorta_Retorna400()
-    {
-        var req = BuildRequest(email: "corta@test.com");
-        req.Password = "abc1";
-
-        var resp = await _adminClient.PostAsJsonAsync("/api/v1/usuarios", req);
-
-        resp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
     // --- PATCH /api/v1/usuarios/{id} ---
 
     [Fact]
@@ -260,33 +237,13 @@ public class UsuariosControllerTests : IAsyncLifetime
         respActivar.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    // --- POST /api/v1/usuarios/{id}/reset-password ---
+    // --- POST /api/v1/usuarios/{id}/reset-password (el recorrido completo esta en PasswordTemporalTests) ---
 
     [Fact]
-    public async Task ResetPassword_UsuarioValido_Retorna204YPermiteLoginConNuevaPassword()
+    public async Task ResetPassword_AdministrativoToken_Retorna403()
     {
-        var createResp = await _adminClient.PostAsJsonAsync("/api/v1/usuarios", BuildRequest(email: "reset@test.com"));
-        var creado = await createResp.Content.ReadFromJsonAsync<UsuarioResponse>();
+        var resp = await _administrativoClient.PostAsync($"/api/v1/usuarios/{_adminId}/reset-password", null);
 
-        var resp = await _adminClient.PostAsJsonAsync(
-            $"/api/v1/usuarios/{creado!.Id}/reset-password", new { nuevaPassword = "nuevaPassword1" });
-
-        resp.StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        var loginResp = await _anonClient.PostAsJsonAsync(
-            "/api/v1/auth/login", new { email = "reset@test.com", password = "nuevaPassword1" });
-        loginResp.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    [Fact]
-    public async Task ResetPassword_PasswordInvalida_Retorna400()
-    {
-        var createResp = await _adminClient.PostAsJsonAsync("/api/v1/usuarios", BuildRequest(email: "resetinvalido@test.com"));
-        var creado = await createResp.Content.ReadFromJsonAsync<UsuarioResponse>();
-
-        var resp = await _adminClient.PostAsJsonAsync(
-            $"/api/v1/usuarios/{creado!.Id}/reset-password", new { nuevaPassword = "corta" });
-
-        resp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        resp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

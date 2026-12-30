@@ -41,7 +41,6 @@ public class UsuarioServiceTests
     {
         Nombre = "Maria Gomez",
         Email = "maria.gomez@example.com",
-        Password = "password123",
         Rol = RolUsuario.Administrativo
     };
 
@@ -62,7 +61,7 @@ public class UsuarioServiceTests
     {
         var req = RequestValido();
         _repo.ExistsEmailAsync(req.Email, null, Arg.Any<CancellationToken>()).Returns(false);
-        _hasher.Hash(req.Password).Returns("hash-generado");
+        _hasher.Hash(Arg.Any<string>()).Returns("hash-generado");
 
         var result = await CrearServicio().CreateAsync(req, AdminId, AdminNombre, "1.2.3.4");
 
@@ -70,8 +69,10 @@ public class UsuarioServiceTests
         result.Email.Should().Be(req.Email);
         result.Rol.Should().Be(nameof(RolUsuario.Administrativo));
 
+        _hasher.Received(1).Hash(result.PasswordTemporal);
+
         await _repo.Received(1).AddAsync(
-            Arg.Is<Usuario>(u => u.Email == req.Email && u.PasswordHash == "hash-generado"),
+            Arg.Is<Usuario>(u => u.Email == req.Email && u.PasswordHash == "hash-generado" && u.DebeCambiarPassword),
             Arg.Any<CancellationToken>());
 
         await _auditRepo.Received(1).AddAsync(
@@ -252,15 +253,15 @@ public class UsuarioServiceTests
     public async Task ResetPassword_UsuarioExistente_HasheaYRegistraAudit()
     {
         var usuario = UsuarioActivo();
-        var req = new ResetPasswordRequest { NuevaPassword = "nuevaPassword1" };
 
         _repo.GetByIdAsync(usuario.Id, Arg.Any<CancellationToken>()).Returns(usuario);
-        _hasher.Hash(req.NuevaPassword).Returns("hash-nuevo");
+        _hasher.Hash(Arg.Any<string>()).Returns("hash-nuevo");
 
-        await CrearServicio().ResetPasswordAsync(usuario.Id, req, AdminId, AdminNombre, null);
+        var result = await CrearServicio().ResetPasswordAsync(usuario.Id, AdminId, AdminNombre, null);
 
+        _hasher.Received(1).Hash(result.PasswordTemporal);
         await _repo.Received(1).UpdateAsync(
-            Arg.Is<Usuario>(u => u.PasswordHash == "hash-nuevo"), Arg.Any<CancellationToken>());
+            Arg.Is<Usuario>(u => u.PasswordHash == "hash-nuevo" && u.DebeCambiarPassword), Arg.Any<CancellationToken>());
 
         await _auditRepo.Received(1).AddAsync(
             Arg.Is<AuditLog>(a => a.Accion == AccionAudit.ResetearPassword), Arg.Any<CancellationToken>());
@@ -270,10 +271,9 @@ public class UsuarioServiceTests
     public async Task ResetPassword_UsuarioNoExistente_LanzaNotFoundException()
     {
         var id = Guid.NewGuid();
-        var req = new ResetPasswordRequest { NuevaPassword = "nuevaPassword1" };
         _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns((Usuario?)null);
 
-        var act = () => CrearServicio().ResetPasswordAsync(id, req, AdminId, AdminNombre, null);
+        var act = () => CrearServicio().ResetPasswordAsync(id, AdminId, AdminNombre, null);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }

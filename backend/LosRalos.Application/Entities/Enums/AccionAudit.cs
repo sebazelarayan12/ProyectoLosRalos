@@ -18,5 +18,6 @@ public enum AccionAudit
     DesactivarUsuario,
     ActivarUsuario,
     CambiarRol,
-    ResetearPassword
+    ResetearPassword,
+    CambiarPassword
 }

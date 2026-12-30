@@ -98,6 +98,20 @@ builder.Services.AddRateLimiter(opts =>
         });
     });
 
+    // Por usuario y no por IP: el hospital sale por una sola y no debe compartir cupo con los logins.
+    opts.AddPolicy("CambiarPasswordRateLimit", ctx =>
+    {
+        var key = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? ctx.Connection.RemoteIpAddress?.ToString()
+            ?? "anon";
+
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = loginRateLimitWindow
+        });
+    });
+
     opts.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
     {
         var key = ctx.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value

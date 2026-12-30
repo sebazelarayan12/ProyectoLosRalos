@@ -13,7 +13,6 @@ import type { CrearUsuarioPayload } from '../api/crearUsuario'
 const usuarioSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido'),
   email: z.email('Email invalido'),
-  password: z.string().regex(/^(?=.*\d).{8,}$/, 'Minimo 8 caracteres y al menos 1 numero'),
   rol: z.enum(ROLES, { message: 'Rol requerido' }),
 })
 
@@ -22,7 +21,6 @@ export type UsuarioFormValues = z.infer<typeof usuarioSchema>
 const valoresPorDefecto: UsuarioFormValues = {
   nombre: '',
   email: '',
-  password: '',
   rol: '' as never,
 }
 
@@ -51,12 +49,6 @@ export function UsuarioForm({ onSubmit }: UsuarioFormProps) {
       <FieldGroup className="rounded-xl border bg-card p-4">
         <CampoTexto id="nombre" label="Nombre" error={errors.nombre?.message} {...register('nombre')} />
         <CampoTexto id="email" label="Email" type="email" error={errors.email?.message} {...register('email')} />
-        <CampoTexto
-          id="password"
-          label="Password temporal" autoComplete="off"
-          error={errors.password?.message}
-          {...register('password')}
-        />
         <SelectField
           id="rol"
           label="Rol"

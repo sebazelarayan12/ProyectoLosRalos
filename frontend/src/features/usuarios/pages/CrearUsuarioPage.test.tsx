@@ -34,27 +34,28 @@ describe('CrearUsuarioPage', () => {
     vi.clearAllMocks()
   })
 
-  test('al enviar el formulario, llama a POST /usuarios y navega a la lista', async () => {
-    vi.mocked(api.post).mockResolvedValue({ data: { id: 'nuevo-1' } })
+  test('al enviar el formulario, muestra la password temporal y al cerrar vuelve a la lista', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { id: 'nuevo-1', nombre: 'Juan Perez', passwordTemporal: 'Temporal2345' } })
     const user = userEvent.setup()
     renderPage()
 
     await user.type(screen.getByLabelText(/^nombre$/i), 'Juan Perez')
     await user.type(screen.getByLabelText(/^email$/i), 'juan@test.com')
-    await user.type(screen.getByLabelText(/password temporal/i), 'password123')
     await user.click(screen.getByRole('combobox', { name: /^rol$/i }))
     await user.click(await screen.findByRole('option', { name: 'Administrativo' }))
 
     await user.click(screen.getByRole('button', { name: /crear usuario/i }))
 
+    expect(await screen.findByText('Temporal2345')).toBeInTheDocument()
+    expect(screen.queryByText('Pantalla Usuarios')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /listo/i }))
+
     expect(await screen.findByText('Pantalla Usuarios')).toBeInTheDocument()
     expect(api.post).toHaveBeenCalledWith('/usuarios', {
       nombre: 'Juan Perez',
       email: 'juan@test.com',
-      password: 'password123',
       rol: 'Administrativo',
     })
-    expect(toast.success).toHaveBeenCalled()
   })
 
   test('si falla la creacion, muestra un toast de error y no navega', async () => {
@@ -64,7 +65,6 @@ describe('CrearUsuarioPage', () => {
 
     await user.type(screen.getByLabelText(/^nombre$/i), 'Juan Perez')
     await user.type(screen.getByLabelText(/^email$/i), 'juan@test.com')
-    await user.type(screen.getByLabelText(/password temporal/i), 'password123')
     await user.click(screen.getByRole('combobox', { name: /^rol$/i }))
     await user.click(await screen.findByRole('option', { name: 'Administrativo' }))
 

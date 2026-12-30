@@ -24,8 +24,9 @@ public class UsuarioRepository(AppDbContext db) : IUsuarioRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == id, ct);
 
-    public Task<RolUsuario?> GetRolSiActivoAsync(Guid id, CancellationToken ct = default)
-        => db.Usuarios.Where(u => u.Id == id && u.Activo).Select(u => (RolUsuario?)u.Rol).FirstOrDefaultAsync(ct);
+    public Task<EstadoSesion?> GetEstadoSesionAsync(Guid id, CancellationToken ct = default)
+        => db.Usuarios.Where(u => u.Id == id && u.Activo)
+            .Select(u => new EstadoSesion(u.Rol, u.DebeCambiarPassword)).FirstOrDefaultAsync(ct);
 
     public async Task UpdateUltimoAccesoAsync(Guid id, DateTime timestamp, CancellationToken ct = default)
         => await db.Usuarios

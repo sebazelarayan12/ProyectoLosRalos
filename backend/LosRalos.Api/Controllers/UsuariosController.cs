@@ -62,12 +62,11 @@ public class UsuariosController(IUsuarioService service) : ApiControllerBase
     }
 
     [HttpPost("{id:guid}/reset-password")]
-    [ProducesResponseType(204)]
-    [ProducesResponseType(400)]
+    [ProducesResponseType<PasswordTemporalResponse>(200)]
     [ProducesResponseType(404)]
-    public async Task<IActionResult> ResetPassword(Guid id, [FromBody] ResetPasswordRequest request, CancellationToken ct)
+    public async Task<IActionResult> ResetPassword(Guid id, CancellationToken ct)
     {
-        await service.ResetPasswordAsync(id, request, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
-        return NoContent();
+        var result = await service.ResetPasswordAsync(id, UsuarioId, NombreUsuario, Ip, ct).ConfigureAwait(false);
+        return Ok(result);
     }
 }
