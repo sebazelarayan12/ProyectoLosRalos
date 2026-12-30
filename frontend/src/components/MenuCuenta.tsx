@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { ChevronDown, KeyRound, LogOut, Moon, Smartphone, Sun } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
@@ -13,7 +14,7 @@ import { GuiaInstalacion } from '@/components/GuiaInstalacion'
 import { useInstalarApp } from '@/hooks/useInstalarApp'
 import { useTemaOscuro } from '@/hooks/useTemaOscuro'
 import { RUTA_CAMBIAR_PASSWORD } from '@/lib/authStorage'
-import { alternarTema } from '@/lib/tema'
+import { alternarTemaDesde } from '@/lib/tema'
 
 type MenuCuentaProps = {
   nombre: string
@@ -25,13 +26,20 @@ type MenuCuentaProps = {
 /** Menu que se abre desde las iniciales del encabezado. */
 export function MenuCuenta({ nombre, rol, iniciales, onCerrarSesion }: MenuCuentaProps) {
   const oscuro = useTemaOscuro()
+  const botonRef = useRef<HTMLButtonElement>(null)
   const { modo, instalar, guiaAbierta, setGuiaAbierta } = useInstalarApp()
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" aria-label="Mi cuenta" title="Mi cuenta" className="group h-10 gap-2 rounded-full pr-2.5 pl-1">
+          <Button
+            ref={botonRef}
+            variant="outline"
+            aria-label="Mi cuenta"
+            title="Mi cuenta"
+            className="group h-10 gap-2 rounded-full pr-2.5 pl-1"
+          >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">
               {iniciales}
             </span>
@@ -54,7 +62,7 @@ export function MenuCuenta({ nombre, rol, iniciales, onCerrarSesion }: MenuCuent
               Cambiar mi contraseña
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={alternarTema}>
+          <DropdownMenuItem onSelect={() => alternarTemaDesde(botonRef.current)}>
             {oscuro ? <Sun aria-hidden /> : <Moon aria-hidden />}
             {oscuro ? 'Activar modo claro' : 'Activar modo oscuro'}
           </DropdownMenuItem>

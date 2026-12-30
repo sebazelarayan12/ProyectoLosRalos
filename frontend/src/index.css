@@ -159,3 +159,10 @@ body {
     @apply font-heading;
   }
 }
+
+/* El cambio de tema lo anima lib/tema.ts con un circulo: sin esto se suma el fundido del navegador. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

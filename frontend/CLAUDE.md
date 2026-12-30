@@ -117,7 +117,7 @@ No hay service worker a proposito: guardaria datos personales en el dispositivo.
 ## Modo oscuro
 
 `public/tema.js` aplica el tema en el head para evitar el destello blanco (la CSP no permite scripts en linea);
-`lib/tema.ts` lo alterna. Usar siempre las variables de `index.css`, nunca un color fijo: se ve mal en uno de los dos.
+`lib/tema.ts` lo alterna, con un circulo que se expande (View Transitions; en Chrome 109 cambia sin efecto). Usar siempre las variables de `index.css`, nunca un color fijo: se ve mal en uno de los dos.
 
 ## Headers de nginx
 
